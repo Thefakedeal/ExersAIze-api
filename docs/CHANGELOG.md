@@ -10,3 +10,7 @@ Notable project changes are recorded here. This document follows the Keep a Chan
 - Added Sanctum token-based API authentication endpoints for registration, login, logout, and the authenticated user, with token-only Sanctum configuration.
 - Added feature tests for API registration, login, logout, validation, and token revocation.
 - Added API authentication documentation with request parameters and example responses.
+- Added Spatie Laravel Permission role-based access control, superuser gate bypass, and permission middleware aliases.
+- Added the `users:create-superuser` Artisan command with argument and interactive prompt support.
+- Added tests for role and permission checks and superuser creation behavior.
+- Added roles and permissions documentation, including CLI usage examples.

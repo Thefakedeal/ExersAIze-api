@@ -4,13 +4,15 @@ This guide distinguishes conventions visible in the current code from recommenda
 
 ## Project structure
 
+- `app/Console/Commands/` — Artisan commands, including `CreateSuperuser`.
+- `app/Enums/` — application enums, including `RoleName`.
 - `app/Http/Controllers/` — HTTP controllers, including the API `AuthController`.
 - `app/Http/Requests/` — API form requests, including registration and login validation.
 - `app/Http/Resources/` — API resources, including the authentication user resource.
 - `app/Models/` — Eloquent models; currently contains `User`.
 - `app/Providers/` — application service providers.
-- `bootstrap/` — application bootstrap and provider registration.
-- `config/` — Laravel configuration.
+- `bootstrap/` — application bootstrap, middleware aliases, and provider registration.
+- `config/` — Laravel configuration, including the published Spatie permission configuration.
 - `database/migrations/`, `database/factories/`, `database/seeders/` — schema, factories, and seed data.
 - `resources/views/`, `resources/css/`, `resources/js/` — Blade view and Vite assets.
 - `routes/api.php`, `routes/web.php`, `routes/console.php` — API, web, and Artisan command routes.
@@ -22,10 +24,11 @@ This guide distinguishes conventions visible in the current code from recommenda
 - The project uses Laravel's default directory layout and the Laravel Pint preset (`pint.json`).
 - PHP dependencies and scripts are managed by Composer; frontend dependencies and scripts are managed by npm.
 - Pest is the test framework. Feature tests extend the Laravel test case and are configured with `RefreshDatabase`.
-- The `User` model uses model attributes for fillable and hidden fields, casts its password as hashed, and uses Sanctum's `HasApiTokens` trait.
-- The application service provider centralizes date, production password-default, and destructive-command behavior.
-- Existing migrations use Laravel's anonymous migration classes and schema builder.
+- The `User` model uses model attributes for fillable and hidden fields, casts its password as hashed, and uses Sanctum's `HasApiTokens` and Spatie's `HasRoles` traits.
+- The application service provider centralizes date, production password-default, destructive-command, and superuser gate behavior.
+- Existing migrations use Laravel's anonymous migration classes and schema builder. The Spatie permission migration is published into `database/migrations/`.
 - API authentication follows the existing pattern: a controller handles the action, a form request validates input and authorizes the request, an API resource controls user serialization, and `routes/api.php` applies `auth:sanctum` to protected endpoints.
+- Authorization uses Spatie Laravel Permission. Assign permissions to roles, assign roles to users, and prefer `$user->can()` or policies for checks so the superuser gate bypass applies. See [Roles and permissions](AUTHORIZATION.md).
 
 ## Conventions for API work
 
@@ -47,7 +50,7 @@ These reflect the implemented API authentication feature and apply to future API
 
 ## Middleware and errors
 
-No custom middleware is registered in `bootstrap/app.php`. Middleware changes should be made through Laravel's application bootstrap configuration and documented when they affect request behavior.
+No custom middleware class is registered in `bootstrap/app.php`. The Spatie `permission`, `role`, and `role_or_permission` aliases are registered there for future authorization-protected routes. Middleware changes should be made through Laravel's application bootstrap configuration and documented when they affect request behavior.
 
 There is no custom application exception mapping. Bootstrap requests JSON exception rendering for `/api/*` or JSON-expected requests. Authentication endpoints return Laravel's default `message` and `errors` structure for validation failures, a JSON `message` for incorrect credentials, and the framework's `Unauthenticated.` message for missing or invalid tokens. Define and test any additional error contract when introducing API behavior.
 
@@ -56,6 +59,8 @@ There is no custom application exception mapping. Bootstrap requests JSON except
 - Put HTTP/application behavior tests in `tests/Feature/`; unit tests belong in `tests/Unit/`.
 - Feature tests use `RefreshDatabase` and the test configuration selects in-memory SQLite.
 - `tests/Feature/ApiAuthenticationTest.php` covers API registration, login, logout, validation, token issuance, and token revocation.
+- `tests/Feature/Models/UserTest.php` covers role assignment, permission checks, and the superuser gate bypass.
+- `tests/Feature/Console/Commands/CreateSuperuserTest.php` covers command arguments, interactive prompts, validation, duplicate handling, and permission synchronization.
 - Use `php artisan test` for the test suite or `composer test` for the configured formatting, static-analysis, and test checks.
 - The CI workflow runs `composer ci:check` on pushes to `main` and pull requests. It installs PHP 8.5, Composer 2, and Node 22 before setup and CI checks.
 
@@ -73,6 +78,7 @@ npm run build
 php artisan route:list
 php artisan migrate
 php artisan migrate:status
+php artisan users:create-superuser
 ```
 
 These commands are defined by Composer/package scripts or are standard Laravel Artisan commands in this project. They were inspected in configuration, not executed as part of this documentation task.

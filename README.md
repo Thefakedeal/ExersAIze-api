@@ -1,6 +1,6 @@
 # Exersaize API
 
-This repository is currently a Laravel starter application, not yet an exercise API. It serves Laravel's starter welcome page, includes the default user, cache, session, and queue database scaffolding, and provides token-based API registration, login, logout, and current-user endpoints for mobile clients using Laravel Sanctum. No domain-specific exercise workflows are implemented yet.
+This repository is currently a Laravel starter application, not yet an exercise API. It serves Laravel's starter welcome page, includes the default user, cache, session, and queue database scaffolding, provides token-based API registration, login, logout, and current-user endpoints for mobile clients using Laravel Sanctum, and includes role-based access control backed by Spatie Laravel Permission. No domain-specific exercise workflows are implemented yet.
 
 ## Technology
 
@@ -8,6 +8,7 @@ Versions below are taken from the committed lockfiles:
 
 - PHP `^8.3` (CI runs PHP 8.5)
 - Laravel Framework `13.44.1`
+- Spatie Laravel Permission `8.5.1`
 - Livewire `4.4.10` and Livewire Blaze `1.0.21`
 - Pest `5.3.7`
 - Node.js 22 in CI
@@ -76,11 +77,13 @@ php artisan serve
 php artisan route:list
 php artisan migrate:status
 php artisan test
+php artisan users:create-superuser
 ```
 
 ## Documentation
 
 - [API reference](docs/API.md) — API endpoints, authentication, request parameters, and response examples
+- [Roles and permissions](docs/AUTHORIZATION.md) — RBAC, superuser behavior, and the CLI command
 - [Architecture](docs/ARCHITECTURE.md) — application structure and data model
 - [Development guide](docs/DEVELOPMENT.md) — current conventions and workflow
 - [Changelog](docs/CHANGELOG.md) — meaningful project changes

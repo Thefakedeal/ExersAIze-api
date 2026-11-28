@@ -25,6 +25,12 @@ Send `Accept: application/json` on every request. Send `Content-Type: applicatio
 - Tokens use the default `['*']` abilities and do not expire by default (`sanctum.expiration` is `null`). They remain valid until revoked.
 - No cookie-based or stateful SPA authentication is configured.
 
+## Authorization
+
+The application includes role-based access control using Spatie Laravel Permission. Users can receive roles, and roles can receive permissions. See [Roles and permissions](AUTHORIZATION.md) for the data model, superuser command, and middleware examples.
+
+The current API endpoints require only a valid Sanctum token; no endpoint currently requires a specific role or permission. Authentication responses do not include roles or permissions, and the `GET /api/user` response remains the hidden-field-filtered user model. Future permission-protected routes should use the `permission`, `role`, `role_or_permission`, or built-in `can` middleware, or a policy that calls `$user->can()`.
+
 ## Response conventions
 
 Success responses are JSON objects. Authentication responses share this shape:
