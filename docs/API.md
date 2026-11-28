@@ -1,34 +1,271 @@
 # API Reference
 
-## Current status
+## Overview
 
-There is no application API implemented at present. The repository has no `routes/api.php`, API route group, API controller, Form Request, API Resource, or application-defined API response format. API versioning, authentication for API clients, and endpoint authorization are therefore not defined.
+The application exposes a JSON API for mobile clients under the `/api` prefix. Authentication uses Laravel Sanctum personal access tokens sent as bearer tokens. The API is token-only: Sanctum stateful (cookie/SPA) authentication is disabled, and there is no `/sanctum/csrf-cookie` requirement.
 
-The root route is a web page, not an API endpoint. Do not treat Laravel's general capabilities or the existence of a `User` model as an implemented API.
+The API currently provides registration, login, logout, and current-user endpoints. Domain-specific exercise endpoints are not implemented yet.
 
-## Base URL and versioning
+## Base URL
 
-No API base URL or version prefix is configured. The web application URL is supplied through `APP_URL`; no API-specific URL is present.
+Requests are relative to the application URL configured in `APP_URL`. With the default local configuration:
 
-## Authentication and authorization
+```
+http://localhost:8000/api
+```
 
-Laravel is configured with a session-based `web` guard and an Eloquent user provider backed by `App\Models\User`. No API guard, token authentication, login route, authorization policy, or API permission requirement is implemented.
+Send `Accept: application/json` on every request. Send `Content-Type: application/json` on requests with a JSON body.
 
-## Headers and response conventions
+## Authentication
 
-No application API-specific request headers, success response envelope, pagination convention, filtering, or sorting convention is defined.
+- `POST /api/register` and `POST /api/login` return a plain-text access token. Store it securely on the device.
+- Protected endpoints require the header `Authorization: Bearer <token>`.
+- Tokens are stored as SHA-256 hashes in the `personal_access_tokens` table. The plain-text token is returned only once, when it is issued.
+- `POST /api/logout` revokes only the token used for the current request. Tokens issued to other devices remain valid.
+- Tokens use the default `['*']` abilities and do not expire by default (`sanctum.expiration` is `null`). They remain valid until revoked.
+- No cookie-based or stateful SPA authentication is configured.
 
-Exception rendering is configured in `bootstrap/app.php` to return JSON for requests under `/api/*` or requests for which Laravel detects that JSON is expected. No application-specific error body or API error status mapping is defined. Do not rely on an undocumented response schema.
+## Response conventions
 
-## Routes currently present
+Success responses are JSON objects. Authentication responses share this shape:
+
+```json
+{
+  "message": "Login successful.",
+  "user": {
+    "id": 1,
+    "name": "Jane Doe",
+    "email": "jane@example.com"
+  },
+  "token": "1|plain-text-token",
+  "token_type": "Bearer"
+}
+```
+
+The `user` object contains only `id`, `name`, and `email`. Passwords, password hashes, remember tokens, and other internal fields are never returned.
+
+Errors use the corresponding HTTP status code and a JSON body:
+
+- **422 Unprocessable Entity**: request validation failed.
+- **401 Unauthorized**: credentials are incorrect, or the bearer token is missing or invalid.
+
+Validation errors use Laravel's default error structure:
+
+```json
+{
+  "message": "The email field is required. (and 1 more error)",
+  "errors": {
+    "email": ["The email field is required."],
+    "password": ["The password field is required."]
+  }
+}
+```
+
+Authentication errors return a `message` field:
+
+```json
+{
+  "message": "The provided credentials are incorrect."
+}
+```
+
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+## Endpoints
+
+### Register
+
+`POST /api/register`
+
+Creates a user, hashes the password, and issues an access token. No authentication is required.
+
+#### Request parameters
+
+| Field | Type | Required | Rules |
+| --- | --- | --- | --- |
+| `name` | string | Yes | Maximum 255 characters |
+| `email` | string | Yes | Valid email address, maximum 255 characters, not already registered |
+| `password` | string | Yes | Uses the application's default password rule; minimum 8 characters outside production, stronger requirements in production |
+| `device_name` | string | No | Maximum 255 characters; stored as the token name. Defaults to `mobile` |
+
+#### Example request
+
+```http
+POST /api/register HTTP/1.1
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Jane Doe",
+  "email": "jane@example.com",
+  "password": "correct-horse-battery",
+  "device_name": "iPhone"
+}
+```
+
+#### Success response
+
+`201 Created`
+
+```json
+{
+  "message": "Registration successful.",
+  "user": {
+    "id": 1,
+    "name": "Jane Doe",
+    "email": "jane@example.com"
+  },
+  "token": "1|plain-text-token",
+  "token_type": "Bearer"
+}
+```
+
+#### Validation error
+
+`422 Unprocessable Entity`
+
+```json
+{
+  "message": "The email has already been taken.",
+  "errors": {
+    "email": ["The email has already been taken."]
+  }
+}
+```
+
+---
+
+### Login
+
+`POST /api/login`
+
+Validates the supplied credentials and issues a new access token. No authentication is required. An incorrect email or password returns the same generic error to avoid revealing whether an account exists.
+
+#### Request parameters
+
+| Field | Type | Required | Rules |
+| --- | --- | --- | --- |
+| `email` | string | Yes | Valid email address, maximum 255 characters |
+| `password` | string | Yes | Non-empty string |
+| `device_name` | string | No | Maximum 255 characters; stored as the token name. Defaults to `mobile` |
+
+#### Example request
+
+```http
+POST /api/login HTTP/1.1
+Content-Type: application/json
+Accept: application/json
+
+{
+  "email": "jane@example.com",
+  "password": "correct-horse-battery",
+  "device_name": "Pixel"
+}
+```
+
+#### Success response
+
+`200 OK`
+
+```json
+{
+  "message": "Login successful.",
+  "user": {
+    "id": 1,
+    "name": "Jane Doe",
+    "email": "jane@example.com"
+  },
+  "token": "2|plain-text-token",
+  "token_type": "Bearer"
+}
+```
+
+#### Incorrect credentials
+
+`401 Unauthorized`
+
+```json
+{
+  "message": "The provided credentials are incorrect."
+}
+```
+
+---
+
+### Logout
+
+`POST /api/logout`
+
+Revokes the access token used to authenticate the request. Requires the `auth:sanctum` guard and a valid bearer token. The request has no body.
+
+#### Example request
+
+```http
+POST /api/logout HTTP/1.1
+Accept: application/json
+Authorization: Bearer 1|plain-text-token
+```
+
+#### Success response
+
+`200 OK`
+
+```json
+{
+  "message": "Logged out successfully."
+}
+```
+
+#### Missing or invalid token
+
+`401 Unauthorized`
+
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+---
+
+### Current user
+
+`GET /api/user`
+
+Returns the authenticated user. Requires the `auth:sanctum` guard and a valid bearer token.
+
+The response is the user model without hidden fields; it is not wrapped in a `data` key and is not identical to the `user` object returned by the authentication endpoints.
+
+#### Example response
+
+`200 OK`
+
+```json
+{
+  "id": 1,
+  "name": "Jane Doe",
+  "email": "jane@example.com",
+  "email_verified_at": null,
+  "created_at": "2026-11-28T10:00:00.000000Z",
+  "updated_at": "2026-11-28T10:00:00.000000Z"
+}
+```
+
+The `password` and `remember_token` attributes are hidden.
+
+## Routes
 
 | Method | Path | Purpose | Authentication |
 | --- | --- | --- | --- |
-| `GET` | `/` | Renders the `welcome` view (`home` route) | None specified |
-| `GET` | `/up` | Laravel framework health route registered during application bootstrap | No application-specific requirement configured |
+| `POST` | `/api/register` | Register a user and issue an access token | None |
+| `POST` | `/api/login` | Authenticate a user and issue an access token | None |
+| `POST` | `/api/logout` | Revoke the current access token | Bearer token |
+| `GET` | `/api/user` | Return the authenticated user | Bearer token |
+| `GET` | `/` | Render the welcome page (`home` route) | None |
+| `GET` | `/up` | Framework health check | None |
 
-`/up` is a framework health check, not a domain API endpoint. Its exact response body is not customized in this application.
-
-## Endpoint documentation status
-
-There are currently no application API endpoints to document, so there are no API request schemas, validation rules, examples, pagination details, or endpoint permissions. Add endpoint documentation here when routes and their implementation exist; verify it against the route definitions, request validation, controller behavior, resources, middleware, and tests.
+The `/api` prefix is registered in `bootstrap/app.php` when loading `routes/api.php`.

@@ -1,6 +1,6 @@
 # Exersaize API
 
-This repository is currently a Laravel starter application, not yet an exercise API. It serves Laravel's starter welcome page and includes the default user, cache, session, and queue database scaffolding. No domain-specific exercise workflows or API endpoints are implemented yet.
+This repository is currently a Laravel starter application, not yet an exercise API. It serves Laravel's starter welcome page, includes the default user, cache, session, and queue database scaffolding, and provides token-based API registration, login, logout, and current-user endpoints for mobile clients using Laravel Sanctum. No domain-specific exercise workflows are implemented yet.
 
 ## Technology
 
@@ -80,7 +80,7 @@ php artisan test
 
 ## Documentation
 
-- [API reference](docs/API.md) — current HTTP/API surface and its limitations
+- [API reference](docs/API.md) — API endpoints, authentication, request parameters, and response examples
 - [Architecture](docs/ARCHITECTURE.md) — application structure and data model
 - [Development guide](docs/DEVELOPMENT.md) — current conventions and workflow
 - [Changelog](docs/CHANGELOG.md) — meaningful project changes

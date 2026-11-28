@@ -4,14 +4,16 @@ This guide distinguishes conventions visible in the current code from recommenda
 
 ## Project structure
 
-- `app/Http/Controllers/` — HTTP controllers; currently only the empty base controller exists.
+- `app/Http/Controllers/` — HTTP controllers, including the API `AuthController`.
+- `app/Http/Requests/` — API form requests, including registration and login validation.
+- `app/Http/Resources/` — API resources, including the authentication user resource.
 - `app/Models/` — Eloquent models; currently contains `User`.
 - `app/Providers/` — application service providers.
 - `bootstrap/` — application bootstrap and provider registration.
 - `config/` — Laravel configuration.
 - `database/migrations/`, `database/factories/`, `database/seeders/` — schema, factories, and seed data.
 - `resources/views/`, `resources/css/`, `resources/js/` — Blade view and Vite assets.
-- `routes/web.php`, `routes/console.php` — web and Artisan command routes; there is no API route file.
+- `routes/api.php`, `routes/web.php`, `routes/console.php` — API, web, and Artisan command routes.
 - `tests/Feature/`, `tests/Unit/` — Pest feature and unit tests.
 - `docs/` — project and API documentation; `docs/features/` holds substantial feature records.
 
@@ -20,22 +22,20 @@ This guide distinguishes conventions visible in the current code from recommenda
 - The project uses Laravel's default directory layout and the Laravel Pint preset (`pint.json`).
 - PHP dependencies and scripts are managed by Composer; frontend dependencies and scripts are managed by npm.
 - Pest is the test framework. Feature tests extend the Laravel test case and are configured with `RefreshDatabase`.
-- The `User` model uses model attributes for fillable and hidden fields and casts its password as hashed.
+- The `User` model uses model attributes for fillable and hidden fields, casts its password as hashed, and uses Sanctum's `HasApiTokens` trait.
 - The application service provider centralizes date, production password-default, and destructive-command behavior.
 - Existing migrations use Laravel's anonymous migration classes and schema builder.
+- API authentication follows the existing pattern: a controller handles the action, a form request validates input and authorizes the request, an API resource controls user serialization, and `routes/api.php` applies `auth:sanctum` to protected endpoints.
 
-The application is still a starter: it has no application controller patterns, request validation patterns, API response patterns, or authorization policies established by implemented features.
+## Conventions for API work
 
-## Recommended conventions for new API work
-
-These are project-level guidance for future implementation, not descriptions of existing code:
+These reflect the implemented API authentication feature and apply to future API work:
 
 - Check the current routes and package versions before choosing framework APIs.
-- Follow existing application patterns when they appear. For new API work, the repository's agent guidance recommends API versioning and Eloquent API Resources unless existing routes establish a different convention.
+- API routes are registered in `routes/api.php` and therefore live under the `/api` prefix. No API version prefix is currently used; follow that convention unless a versioning decision is made.
+- Use Eloquent API Resources when an endpoint returns model data, so internal fields cannot leak into responses.
 - Keep validation, authorization, and HTTP response behavior explicit and cover them with feature tests.
 - Document endpoint paths, validation, response shape, authentication, and error behavior in [API.md](API.md) after verifying the implementation.
-
-There are currently no Form Requests, API Resources, custom middleware, endpoint authorization rules, or API validation rules to copy.
 
 ## Models, migrations, and seeders
 
@@ -49,13 +49,13 @@ There are currently no Form Requests, API Resources, custom middleware, endpoint
 
 No custom middleware is registered in `bootstrap/app.php`. Middleware changes should be made through Laravel's application bootstrap configuration and documented when they affect request behavior.
 
-There is no application-specific exception mapping or API error envelope. Bootstrap requests JSON exception rendering for `/api/*` or JSON-expected requests. Define and test any additional error contract when introducing API behavior.
+There is no custom application exception mapping. Bootstrap requests JSON exception rendering for `/api/*` or JSON-expected requests. Authentication endpoints return Laravel's default `message` and `errors` structure for validation failures, a JSON `message` for incorrect credentials, and the framework's `Unauthenticated.` message for missing or invalid tokens. Define and test any additional error contract when introducing API behavior.
 
 ## Testing
 
 - Put HTTP/application behavior tests in `tests/Feature/`; unit tests belong in `tests/Unit/`.
 - Feature tests use `RefreshDatabase` and the test configuration selects in-memory SQLite.
-- Existing tests are starter smoke/example tests; they do not establish broad domain coverage.
+- `tests/Feature/ApiAuthenticationTest.php` covers API registration, login, logout, validation, token issuance, and token revocation.
 - Use `php artisan test` for the test suite or `composer test` for the configured formatting, static-analysis, and test checks.
 - The CI workflow runs `composer ci:check` on pushes to `main` and pull requests. It installs PHP 8.5, Composer 2, and Node 22 before setup and CI checks.
 
