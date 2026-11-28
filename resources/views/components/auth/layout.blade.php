@@ -3,7 +3,6 @@
 <!DOCTYPE html>
 <html
     lang="{{ str_replace('_', '-', app()->getLocale()) }}"
-    data-auth-api-base="{{ url('/api') }}"
     data-home-url="{{ route('home') }}"
     class="h-full"
 >

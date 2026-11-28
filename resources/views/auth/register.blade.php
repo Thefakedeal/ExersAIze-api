@@ -5,21 +5,16 @@
             <p class="mt-2 text-sm leading-6 text-muted dark:text-[#a3a69d]">Start tracking your training in a few seconds.</p>
         </div>
 
-        <x-auth.form-alert />
+        <form method="post" action="{{ route('register.store') }}" novalidate>
+            @csrf
 
-        <noscript>
-            <p class="mb-5 rounded-lg border border-line bg-canvas px-3.5 py-3 text-sm leading-5 text-muted dark:border-[#2a312b] dark:bg-[#101411] dark:text-[#a3a69d]">
-                JavaScript is required to create an account. Enable JavaScript and reload this page.
-            </p>
-        </noscript>
-
-        <form method="post" action="{{ route('register') }}" data-auth-form data-auth-mode="register" data-auth-redirect="{{ route('home') }}" novalidate>
             <div class="space-y-5">
                 <x-auth.input
                     name="name"
                     label="Full name"
                     autocomplete="name"
                     placeholder="Jordan Lee"
+                    value="{{ old('name') }}"
                     required
                     autofocus
                 />
@@ -31,6 +26,7 @@
                     autocomplete="email"
                     inputmode="email"
                     placeholder="you@example.com"
+                    value="{{ old('email') }}"
                     required
                 />
 

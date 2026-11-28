@@ -7,19 +7,19 @@ The application is a small Laravel 13 starter project. Its current HTTP function
 ## Request and application flow
 
 - `bootstrap/app.php` configures the `web`, `api`, and `console` route files and registers the `/up` health route. The `api` route file is loaded under the `/api` prefix.
-- `routes/web.php` maps `GET /` to the `welcome` view, named `home`, and maps `GET /login` and `GET /register` to the authentication views.
+- `routes/web.php` maps `GET /` to the `welcome` view, named `home`, and maps `GET /login` and `GET /register` to the authentication views. `POST /login`, `POST /register`, and `POST /logout` are handled by `WebAuthController` using Laravel's session guard.
 - `routes/api.php` maps registration and login endpoints, plus logout and current-user endpoints protected by `auth:sanctum`.
 - `routes/console.php` defines the `inspire` Artisan command. `app/Console/Commands/CreateSuperuser.php` defines the `users:create-superuser` command.
 - The application registers the Spatie `permission`, `role`, and `role_or_permission` middleware aliases in `bootstrap/app.php`. No custom middleware class is defined.
 - Exception handling requests JSON rendering for `/api/*` paths or requests Laravel recognizes as expecting JSON. Validation errors use Laravel's default JSON error structure; authentication failures return a JSON `message`.
 
-The welcome and authentication views are rendered by Blade. Vite is configured to build `resources/css/app.css` and `resources/js/app.js`; the CSS imports Tailwind CSS and defines the shared color tokens. `resources/js/app.js` initializes authentication form and navigation behavior. `resources/js/auth/client.js` owns Sanctum API requests, token storage, and reusable login/register/logout functions, while `resources/js/auth/forms.js` owns validation, loading states, error rendering, and password visibility toggles. `resources/js/auth/navigation.js` reveals the home-page logout control when a token is present.
+The welcome and authentication views are rendered by Blade. Vite is configured to build `resources/css/app.css` and `resources/js/app.js`; the CSS imports Tailwind CSS and defines the shared color tokens. `resources/js/app.js` initializes progressive enhancements for the authentication pages. `resources/js/auth/forms.js` owns password visibility toggles and the forgot-password placeholder note; form submission and validation are handled server-side.
 
 ## Application components
 
 | Area | Current responsibility |
 | --- | --- |
-| `app/Http/Controllers` | Laravel's base controller and `AuthController`, which handles registration, login, and logout |
+| `app/Http/Controllers` | Laravel's base controller, `AuthController` for Sanctum token-based API authentication, and `WebAuthController` for session-based web authentication |
 | `app/Http/Requests` | `RegisterRequest` and `LoginRequest` define API request validation and authorization |
 | `app/Http/Resources` | `UserResource` limits serialized users to `id`, `name`, and `email` for authentication responses |
 | `app/Console/Commands` | `CreateSuperuser` creates and maintains the CLI-created superuser account and role |
@@ -39,10 +39,11 @@ There are no policies, domain services, custom middleware classes, event listene
 - `App\Models\User` uses `Laravel\Sanctum\HasApiTokens`, allowing the controller to issue tokens with `createToken`.
 - `config/sanctum.php` sets `stateful` to an empty array and `guard` to an empty array, so API requests authenticate with bearer tokens only and do not fall back to the session-based web guard or SPA cookie authentication.
 - Registration and login return a plain-text token. Tokens are stored hashed in `personal_access_tokens`.
-- The web login and registration pages reuse those token endpoints through client-side JavaScript. They store the token and user in `localStorage` when "Remember me" is selected and in `sessionStorage` otherwise; they do not establish a session-based web login.
-- The home page shows a logout control when a token is present. Logging out calls `POST /api/logout` with the stored token, clears browser storage, and returns the visitor to the login page.
-- Logout deletes the token used for the current request and leaves other device tokens valid.
-- Authenticated routes currently require only a valid token; no API endpoint enforces a role or permission yet.
+- The web login and registration pages use Laravel's session-based `web` guard through `WebAuthController`. Submitting the forms creates a server-side session and a remember cookie when "Remember me" is selected. They do not store bearer tokens in browser storage.
+- The home page shows a logout control when a session exists. Logging out posts to `POST /logout`, invalidates the session, regenerates the CSRF token, and redirects to the home page.
+- API logout deletes the token used for the current request and leaves other device tokens valid.
+- Authenticated routes currently require only a valid session or token; no endpoint enforces a role or permission yet.
+- A `login` rate limiter allows five attempts per minute per IP and is applied to the web `POST /login` and `POST /register` routes.
 
 Role-based authorization uses Spatie Laravel Permission:
 

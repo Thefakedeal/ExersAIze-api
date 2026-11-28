@@ -5,15 +5,9 @@
             <p class="mt-2 text-sm leading-6 text-muted dark:text-[#a3a69d]">Sign in to continue to your training log.</p>
         </div>
 
-        <x-auth.form-alert />
+        <form method="post" action="{{ route('login.store') }}" novalidate>
+            @csrf
 
-        <noscript>
-            <p class="mb-5 rounded-lg border border-line bg-canvas px-3.5 py-3 text-sm leading-5 text-muted dark:border-[#2a312b] dark:bg-[#101411] dark:text-[#a3a69d]">
-                JavaScript is required to sign in. Enable JavaScript and reload this page.
-            </p>
-        </noscript>
-
-        <form method="post" action="{{ route('login') }}" data-auth-form data-auth-mode="login" data-auth-redirect="{{ route('home') }}" novalidate>
             <div class="space-y-5">
                 <x-auth.input
                     name="email"
@@ -22,6 +16,7 @@
                     autocomplete="username"
                     inputmode="email"
                     placeholder="you@example.com"
+                    value="{{ old('email') }}"
                     required
                     autofocus
                 />
@@ -59,6 +54,8 @@
                 <input
                     type="checkbox"
                     name="remember"
+                    value="1"
+                    @checked(old('remember'))
                     class="h-4 w-4 rounded border-field bg-white accent-pine focus:ring-2 focus:ring-pine/25 dark:border-[#606b61] dark:bg-[#101411]"
                 >
                 <span>Remember me</span>

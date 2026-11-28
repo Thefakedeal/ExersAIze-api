@@ -16,3 +16,6 @@ Notable project changes are recorded here. This document follows the Keep a Chan
 - Added roles and permissions documentation, including CLI usage examples.
 - Added responsive web login and registration pages backed by the existing Sanctum token API, with shared client-side authentication, validation, loading, and error-handling logic.
 - Added a home-page logout control that revokes the current token and clears the stored browser session.
+- Replaced the web authentication mechanism with Laravel session-based authentication via `WebAuthController`, while preserving the Sanctum token API for mobile/API clients.
+- Added rate limiting for web login and registration attempts.
+- Added feature tests for session-based web authentication, validation, redirects, and logout.
