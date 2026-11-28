@@ -1,6 +1,6 @@
 # Exersaize API
 
-This repository is currently a Laravel starter application, not yet an exercise API. It serves Laravel's starter welcome page, includes the default user, cache, session, and queue database scaffolding, provides token-based API registration, login, logout, and current-user endpoints for mobile clients using Laravel Sanctum, and includes role-based access control backed by Spatie Laravel Permission. No domain-specific exercise workflows are implemented yet.
+This repository is currently a Laravel starter application, not yet an exercise API. It serves Laravel's starter welcome page plus responsive web login and registration pages, includes the default user, cache, session, and queue database scaffolding, provides token-based API registration, login, logout, and current-user endpoints for mobile clients using Laravel Sanctum, and includes role-based access control backed by Spatie Laravel Permission. The web authentication pages submit to the same Sanctum token API instead of adding a separate session-based authentication flow. No domain-specific exercise workflows are implemented yet.
 
 ## Technology
 
@@ -87,4 +87,5 @@ php artisan users:create-superuser
 - [Architecture](docs/ARCHITECTURE.md) — application structure and data model
 - [Development guide](docs/DEVELOPMENT.md) — current conventions and workflow
 - [Changelog](docs/CHANGELOG.md) — meaningful project changes
-- [Feature documentation guide](docs/features/README.md) — feature document template and maintenance lifecycle
+- [Feature documentation](docs/features/README.md) — feature records, template, and maintenance lifecycle
+- [Web authentication pages](docs/features/web-authentication-pages.md) — login, registration, and home-page logout

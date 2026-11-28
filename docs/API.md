@@ -6,6 +6,8 @@ The application exposes a JSON API for mobile clients under the `/api` prefix. A
 
 The API currently provides registration, login, logout, and current-user endpoints. Domain-specific exercise endpoints are not implemented yet.
 
+The application also provides `/login` and `/register` web pages. Their client-side JavaScript submits to `POST /api/login` and `POST /api/register`; the pages do not add session-based web authentication.
+
 ## Base URL
 
 Requests are relative to the application URL configured in `APP_URL`. With the default local configuration:
@@ -18,7 +20,7 @@ Send `Accept: application/json` on every request. Send `Content-Type: applicatio
 
 ## Authentication
 
-- `POST /api/register` and `POST /api/login` return a plain-text access token. Store it securely on the device.
+- `POST /api/register` and `POST /api/login` return a plain-text access token. Store it securely on the device. The web authentication pages store it in `localStorage` when "Remember me" is selected and in `sessionStorage` otherwise.
 - Protected endpoints require the header `Authorization: Bearer <token>`.
 - Tokens are stored as SHA-256 hashes in the `personal_access_tokens` table. The plain-text token is returned only once, when it is issued.
 - `POST /api/logout` revokes only the token used for the current request. Tokens issued to other devices remain valid.
@@ -272,6 +274,8 @@ The `password` and `remember_token` attributes are hidden.
 | `POST` | `/api/logout` | Revoke the current access token | Bearer token |
 | `GET` | `/api/user` | Return the authenticated user | Bearer token |
 | `GET` | `/` | Render the welcome page (`home` route) | None |
+| `GET` | `/login` | Render the web login page (`login` route) | None |
+| `GET` | `/register` | Render the web registration page (`register` route) | None |
 | `GET` | `/up` | Framework health check | None |
 
 The `/api` prefix is registered in `bootstrap/app.php` when loading `routes/api.php`.

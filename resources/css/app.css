@@ -5,4 +5,16 @@
 
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-canvas: #f4f3ef;
+    --color-ink: #171915;
+    --color-muted: #6d6f68;
+    --color-faint: #70736b;
+    --color-line: #e4e1d8;
+    --color-field: #918e85;
+    --color-pine: #1f4a3b;
+    --color-pine-deep: #152019;
+    --color-pine-soft: #a9b8ad;
+    --color-pine-muted: #b8c6bb;
+    --color-pine-dark: #7e8f83;
 }

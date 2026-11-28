@@ -1,6 +1,10 @@
 # Feature Documentation
 
-Create one Markdown document for each substantial feature. Do not create a feature document for minor maintenance changes. At initial documentation setup, the application contains only Laravel starter functionality and no substantial domain feature to document.
+Create one Markdown document for each substantial feature. Do not create a feature document for minor maintenance changes.
+
+## Feature records
+
+- [Web authentication pages](web-authentication-pages.md) — responsive login, registration, and home-page logout backed by the existing Sanctum token API.
 
 ## Lifecycle
 

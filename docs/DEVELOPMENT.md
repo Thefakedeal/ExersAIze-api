@@ -14,7 +14,7 @@ This guide distinguishes conventions visible in the current code from recommenda
 - `bootstrap/` — application bootstrap, middleware aliases, and provider registration.
 - `config/` — Laravel configuration, including the published Spatie permission configuration.
 - `database/migrations/`, `database/factories/`, `database/seeders/` — schema, factories, and seed data.
-- `resources/views/`, `resources/css/`, `resources/js/` — Blade view and Vite assets.
+- `resources/views/` — Blade views and reusable authentication components; `resources/css/` and `resources/js/` contain the Vite assets, including the reusable authentication API client and form behavior.
 - `routes/api.php`, `routes/web.php`, `routes/console.php` — API, web, and Artisan command routes.
 - `tests/Feature/`, `tests/Unit/` — Pest feature and unit tests.
 - `docs/` — project and API documentation; `docs/features/` holds substantial feature records.

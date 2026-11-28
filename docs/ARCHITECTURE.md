@@ -2,18 +2,18 @@
 
 ## Overview
 
-The application is a small Laravel 13 starter project. Its current HTTP functionality is a Blade welcome page, token-based authentication endpoints for mobile clients, and Laravel's bootstrap health route. It also includes role-based access control through Spatie Laravel Permission. No exercise-domain feature or application service layer is implemented.
+The application is a small Laravel 13 starter project. Its current HTTP functionality is a Blade welcome page, responsive web login and registration pages, token-based authentication endpoints for mobile clients, and Laravel's bootstrap health route. It also includes role-based access control through Spatie Laravel Permission. No exercise-domain feature or application service layer is implemented.
 
 ## Request and application flow
 
 - `bootstrap/app.php` configures the `web`, `api`, and `console` route files and registers the `/up` health route. The `api` route file is loaded under the `/api` prefix.
-- `routes/web.php` maps `GET /` to the `welcome` view, named `home`.
+- `routes/web.php` maps `GET /` to the `welcome` view, named `home`, and maps `GET /login` and `GET /register` to the authentication views.
 - `routes/api.php` maps registration and login endpoints, plus logout and current-user endpoints protected by `auth:sanctum`.
 - `routes/console.php` defines the `inspire` Artisan command. `app/Console/Commands/CreateSuperuser.php` defines the `users:create-superuser` command.
 - The application registers the Spatie `permission`, `role`, and `role_or_permission` middleware aliases in `bootstrap/app.php`. No custom middleware class is defined.
 - Exception handling requests JSON rendering for `/api/*` paths or requests Laravel recognizes as expecting JSON. Validation errors use Laravel's default JSON error structure; authentication failures return a JSON `message`.
 
-The welcome view is rendered by Blade. Vite is configured to build `resources/css/app.css` and `resources/js/app.js`; the CSS imports Tailwind CSS. There is no application JavaScript behavior in `resources/js/app.js`.
+The welcome and authentication views are rendered by Blade. Vite is configured to build `resources/css/app.css` and `resources/js/app.js`; the CSS imports Tailwind CSS and defines the shared color tokens. `resources/js/app.js` initializes authentication form and navigation behavior. `resources/js/auth/client.js` owns Sanctum API requests, token storage, and reusable login/register/logout functions, while `resources/js/auth/forms.js` owns validation, loading states, error rendering, and password visibility toggles. `resources/js/auth/navigation.js` reveals the home-page logout control when a token is present.
 
 ## Application components
 
@@ -27,8 +27,8 @@ The welcome view is rendered by Blade. Vite is configured to build `resources/cs
 | `app/Models/User.php` | Laravel authenticatable user model using Sanctum's `HasApiTokens` and Spatie's `HasRoles`; fillable fields are `name`, `email`, and `password`; password and remember token are hidden; password is hashed and email verification timestamp cast to datetime |
 | `app/Providers/AppServiceProvider.php` | Uses immutable Carbon dates, prevents destructive database commands in production, configures a stronger default password rule in production, and registers the superuser gate bypass |
 | `routes/` | Web, API, and console routes |
-| `resources/views/` | Contains the starter welcome page |
-| `resources/css/`, `resources/js/` | Vite frontend entry points; CSS uses Tailwind, JavaScript entry point is empty |
+| `resources/views/` | Contains the starter welcome page, authentication pages, and shared authentication components |
+| `resources/css/`, `resources/js/` | Vite frontend entry points; CSS uses Tailwind, and JavaScript provides reusable authentication API, form, and navigation behavior |
 
 There are no policies, domain services, custom middleware classes, event listeners, or job classes in the current source tree.
 
@@ -39,6 +39,8 @@ There are no policies, domain services, custom middleware classes, event listene
 - `App\Models\User` uses `Laravel\Sanctum\HasApiTokens`, allowing the controller to issue tokens with `createToken`.
 - `config/sanctum.php` sets `stateful` to an empty array and `guard` to an empty array, so API requests authenticate with bearer tokens only and do not fall back to the session-based web guard or SPA cookie authentication.
 - Registration and login return a plain-text token. Tokens are stored hashed in `personal_access_tokens`.
+- The web login and registration pages reuse those token endpoints through client-side JavaScript. They store the token and user in `localStorage` when "Remember me" is selected and in `sessionStorage` otherwise; they do not establish a session-based web login.
+- The home page shows a logout control when a token is present. Logging out calls `POST /api/logout` with the stored token, clears browser storage, and returns the visitor to the login page.
 - Logout deletes the token used for the current request and leaves other device tokens valid.
 - Authenticated routes currently require only a valid token; no API endpoint enforces a role or permission yet.
 

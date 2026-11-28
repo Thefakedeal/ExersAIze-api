@@ -14,3 +14,5 @@ Notable project changes are recorded here. This document follows the Keep a Chan
 - Added the `users:create-superuser` Artisan command with argument and interactive prompt support.
 - Added tests for role and permission checks and superuser creation behavior.
 - Added roles and permissions documentation, including CLI usage examples.
+- Added responsive web login and registration pages backed by the existing Sanctum token API, with shared client-side authentication, validation, loading, and error-handling logic.
+- Added a home-page logout control that revokes the current token and clears the stored browser session.
