@@ -34,7 +34,10 @@ class WebAuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('home'));
+        /** @var User $user */
+        $user = $request->user();
+
+        return redirect()->intended(route($user->homeRoute()));
     }
 
     /**
@@ -58,7 +61,7 @@ class WebAuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('home'));
+        return redirect()->intended(route($user->homeRoute()));
     }
 
     /**

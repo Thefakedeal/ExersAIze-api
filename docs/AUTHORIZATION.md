@@ -8,6 +8,7 @@ The application uses [Spatie Laravel Permission](https://spatie.be/docs/laravel-
 - User integration: `App\Models\User` uses `Spatie\Permission\Traits\HasRoles`
 - Role names: `App\Enums\RoleName`
 - Superuser role: `superuser`
+- Dashboard permission: `dashboard`, assigned to `superuser`, `admin`, and `moderator` by `RolesAndPermissionsSeeder`
 
 ## Data model
 
@@ -45,6 +46,8 @@ $user->getRoleNames();
 
 `hasPermissionTo()` checks the permissions assigned through roles and does not apply the superuser bypass. Use `can()` for application authorization decisions. Use the role and permission inspection methods when displaying assigned access.
 
+The `User` model exposes `canAccessDashboard()` and `homeRoute()` for routing decisions. Both call `can('dashboard')`, so they honor the superuser bypass.
+
 ## Assigning roles and permissions
 
 ```php
@@ -62,6 +65,8 @@ $user->syncRoles([RoleName::Admin, RoleName::Moderator]);
 ```
 
 Future roles such as `admin`, `moderator`, and `user` already have names in `App\Enums\RoleName`. Add a new enum case for any new role, then create it with the package.
+
+`Database\Seeders\RolesAndPermissionsSeeder` creates the `dashboard` permission on the `web` guard and grants it to the `superuser`, `admin`, and `moderator` roles. It also syncs every existing permission to `superuser` and is safe to run more than once. Run it with `php artisan db:seed`; `DatabaseSeeder` calls it and seeds a demo superuser.
 
 The public API registration endpoint does not assign a default role. A newly registered user has no roles or permissions until a role is assigned through application code or an administrative workflow.
 
@@ -134,6 +139,16 @@ The Spatie middleware aliases are registered in `bootstrap/app.php`:
 - `role`
 - `role_or_permission`
 
+The project also registers `permission_redirect`, which maps to `App\Http\Middleware\EnsureUserHasPermission`. It checks the ability through the gate and, when access is denied, redirects web requests to the home route with a warning flash instead of returning a 403. Use it for HTML routes where a redirect is the expected experience; use `permission`, `can`, or a policy for JSON/API routes.
+
+Example web route:
+
+```php
+Route::get('/dashboard', DashboardController::class)
+    ->middleware(['auth', 'permission_redirect:dashboard'])
+    ->name('dashboard');
+```
+
 Example future API routes:
 
 ```php
@@ -161,4 +176,4 @@ public function update(User $user, Exercise $exercise): bool
 }
 ```
 
-No existing API endpoint currently enforces a specific role or permission. The current API authentication endpoints only require a valid Sanctum token. Add permission middleware or policy checks when permission-protected endpoints are introduced.
+No API endpoint currently enforces a specific role or permission; the API authentication endpoints only require a valid Sanctum token. The web `GET /dashboard` route is the first permission-protected route and uses `permission_redirect:dashboard`. Add permission middleware or policy checks when other protected endpoints are introduced.

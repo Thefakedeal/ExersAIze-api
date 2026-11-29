@@ -1,0 +1,46 @@
+<?php
+
+use App\Enums\RoleName;
+use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+
+test('the seeder creates the dashboard permission on the web guard', function () {
+    $this->seed(RolesAndPermissionsSeeder::class);
+
+    $permission = Permission::findByName('dashboard', 'web');
+
+    expect($permission->name)->toBe('dashboard');
+    expect($permission->guard_name)->toBe('web');
+});
+
+test('the dashboard permission is assigned to the elevated roles', function (RoleName $role) {
+    $this->seed(RolesAndPermissionsSeeder::class);
+
+    expect(Role::findByName($role->value, 'web')->hasPermissionTo('dashboard'))->toBeTrue();
+})->with([
+    'superuser' => RoleName::Superuser,
+    'admin' => RoleName::Admin,
+    'moderator' => RoleName::Moderator,
+]);
+
+test('users without an elevated role do not receive dashboard access', function () {
+    $this->seed(RolesAndPermissionsSeeder::class);
+
+    $user = User::factory()->create();
+
+    expect($user->can('dashboard'))->toBeFalse();
+});
+
+test('running the seeder more than once does not duplicate roles or permissions', function () {
+    $this->seed(RolesAndPermissionsSeeder::class);
+    $this->seed(RolesAndPermissionsSeeder::class);
+
+    expect(Permission::query()->where('name', 'dashboard')->count())->toBe(1);
+    expect(Role::query()->whereIn('name', [
+        RoleName::Superuser->value,
+        RoleName::Admin->value,
+        RoleName::Moderator->value,
+    ])->count())->toBe(3);
+});

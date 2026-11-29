@@ -54,6 +54,22 @@ class User extends Authenticatable
     }
 
     /**
+     * Determine if the user may access the dashboard.
+     */
+    public function canAccessDashboard(): bool
+    {
+        return $this->can('dashboard');
+    }
+
+    /**
+     * Get the route name of the home screen this user should land on.
+     */
+    public function homeRoute(): string
+    {
+        return $this->canAccessDashboard() ? 'dashboard' : 'home';
+    }
+
+    /**
      * Get the user's initials
      */
     public function initials(): string

@@ -157,3 +157,10 @@ test('logout requires authentication', function () {
         ->assertUnauthorized()
         ->assertJsonPath('message', 'Unauthenticated.');
 });
+
+test('requests with an invalid access token are rejected with 401', function () {
+    $this->withToken('not-a-real-token')
+        ->getJson('/api/user')
+        ->assertUnauthorized()
+        ->assertJsonPath('message', 'Unauthenticated.');
+});

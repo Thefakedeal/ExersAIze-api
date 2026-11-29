@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\RoleName;
 use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Facades\Hash;
 
 test('a user can log in with valid credentials', function () {
@@ -112,4 +114,44 @@ test('authenticated users are redirected away from the register page', function 
     $this->actingAs($user)
         ->get('/register')
         ->assertRedirect(route('home'));
+});
+
+test('users with dashboard access are redirected to the dashboard after login', function () {
+    $this->seed(RolesAndPermissionsSeeder::class);
+
+    $user = User::factory()->create([
+        'email' => 'jane@example.com',
+        'password' => 'secret-password',
+    ]);
+    $user->assignRole(RoleName::Admin);
+
+    $this->post('/login', [
+        'email' => 'jane@example.com',
+        'password' => 'secret-password',
+    ])
+        ->assertRedirect(route('dashboard'));
+
+    $this->assertAuthenticatedAs($user);
+});
+
+test('users with dashboard access are redirected away from the login page', function () {
+    $this->seed(RolesAndPermissionsSeeder::class);
+
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::Admin);
+
+    $this->actingAs($user)
+        ->get('/login')
+        ->assertRedirect(route('dashboard'));
+});
+
+test('users with dashboard access are redirected away from the register page', function () {
+    $this->seed(RolesAndPermissionsSeeder::class);
+
+    $user = User::factory()->create();
+    $user->assignRole(RoleName::Admin);
+
+    $this->actingAs($user)
+        ->get('/register')
+        ->assertRedirect(route('dashboard'));
 });

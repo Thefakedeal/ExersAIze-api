@@ -2,15 +2,15 @@
 
 ## Overview
 
-The application is a small Laravel 13 starter project. Its current HTTP functionality is a Blade welcome page, responsive web login and registration pages, token-based authentication endpoints for mobile clients, and Laravel's bootstrap health route. It also includes role-based access control through Spatie Laravel Permission. No exercise-domain feature or application service layer is implemented.
+The application is a small Laravel 13 starter project. Its current HTTP functionality is a public welcome screen, a personalized user home, a permission-gated dashboard, responsive web login and registration pages, token-based authentication endpoints for mobile clients, and Laravel's bootstrap health route. It also includes role-based access control through Spatie Laravel Permission. No exercise-domain feature or application service layer is implemented.
 
 ## Request and application flow
 
 - `bootstrap/app.php` configures the `web`, `api`, and `console` route files and registers the `/up` health route. The `api` route file is loaded under the `/api` prefix.
-- `routes/web.php` maps `GET /` to the `welcome` view, named `home`, and maps `GET /login` and `GET /register` to the authentication views. `POST /login`, `POST /register`, and `POST /logout` are handled by `WebAuthController` using Laravel's session guard.
+- `routes/web.php` maps `GET /` to `HomeController`, named `home`, which renders the public welcome view for guests, redirects users with dashboard access to `/dashboard`, and renders the user home otherwise. It maps `GET /dashboard` to `DashboardController` behind the `auth` and `permission_redirect:dashboard` middleware, and maps `GET /login` and `GET /register` to the authentication views. `POST /login`, `POST /register`, and `POST /logout` are handled by `WebAuthController` using Laravel's session guard.
 - `routes/api.php` maps registration and login endpoints, plus logout and current-user endpoints protected by `auth:sanctum`.
 - `routes/console.php` defines the `inspire` Artisan command. `app/Console/Commands/CreateSuperuser.php` defines the `users:create-superuser` command.
-- The application registers the Spatie `permission`, `role`, and `role_or_permission` middleware aliases in `bootstrap/app.php`. No custom middleware class is defined.
+- The application registers the Spatie `permission`, `role`, and `role_or_permission` middleware aliases in `bootstrap/app.php`, plus the project's `permission_redirect` alias for `App\Http\Middleware\EnsureUserHasPermission`. Authenticated visitors of the login and registration pages are redirected to `route($user->homeRoute())` through the configured `redirectUsersTo` callback.
 - Exception handling requests JSON rendering for `/api/*` paths or requests Laravel recognizes as expecting JSON. Validation errors use Laravel's default JSON error structure; authentication failures return a JSON `message`.
 
 The welcome and authentication views are rendered by Blade. Vite is configured to build `resources/css/app.css` and `resources/js/app.js`; the CSS imports Tailwind CSS and defines the shared color tokens. `resources/js/app.js` initializes progressive enhancements for the authentication pages. `resources/js/auth/forms.js` owns password visibility toggles and the forgot-password placeholder note; form submission and validation are handled server-side.
@@ -19,7 +19,9 @@ The welcome and authentication views are rendered by Blade. Vite is configured t
 
 | Area | Current responsibility |
 | --- | --- |
-| `app/Http/Controllers` | Laravel's base controller, `AuthController` for Sanctum token-based API authentication, and `WebAuthController` for session-based web authentication |
+| `app/Http/Controllers` | Laravel's base controller, `HomeController` for guest and authenticated home routing, `DashboardController` for the permission-gated dashboard, `AuthController` for Sanctum token-based API authentication, and `WebAuthController` for session-based web authentication |
+| `app/Http/Middleware` | `EnsureUserHasPermission` redirects web requests or returns 403 for JSON requests when the authenticated user lacks a required gate ability |
+| `database/seeders` | `RolesAndPermissionsSeeder` creates the `dashboard` permission and assigns it to the `superuser`, `admin`, and `moderator` roles; `DatabaseSeeder` seeds those records plus demo users |
 | `app/Http/Requests` | `RegisterRequest` and `LoginRequest` define API request validation and authorization |
 | `app/Http/Resources` | `UserResource` limits serialized users to `id`, `name`, and `email` for authentication responses |
 | `app/Console/Commands` | `CreateSuperuser` creates and maintains the CLI-created superuser account and role |
@@ -27,10 +29,10 @@ The welcome and authentication views are rendered by Blade. Vite is configured t
 | `app/Models/User.php` | Laravel authenticatable user model using Sanctum's `HasApiTokens` and Spatie's `HasRoles`; fillable fields are `name`, `email`, and `password`; password and remember token are hidden; password is hashed and email verification timestamp cast to datetime |
 | `app/Providers/AppServiceProvider.php` | Uses immutable Carbon dates, prevents destructive database commands in production, configures a stronger default password rule in production, and registers the superuser gate bypass |
 | `routes/` | Web, API, and console routes |
-| `resources/views/` | Contains the starter welcome page, authentication pages, and shared authentication components |
+| `resources/views/` | Contains the public welcome page, user home, dashboard, authentication pages, and shared app, dashboard, and authentication components |
 | `resources/css/`, `resources/js/` | Vite frontend entry points; CSS uses Tailwind, and JavaScript provides reusable authentication API, form, and navigation behavior |
 
-There are no policies, domain services, custom middleware classes, event listeners, or job classes in the current source tree.
+There are no policies, domain services, event listeners, or job classes in the current source tree; `EnsureUserHasPermission` is the only custom middleware.
 
 ## Authentication and authorization
 
@@ -42,7 +44,7 @@ There are no policies, domain services, custom middleware classes, event listene
 - The web login and registration pages use Laravel's session-based `web` guard through `WebAuthController`. Submitting the forms creates a server-side session and a remember cookie when "Remember me" is selected. They do not store bearer tokens in browser storage.
 - The home page shows a logout control when a session exists. Logging out posts to `POST /logout`, invalidates the session, regenerates the CSRF token, and redirects to the home page.
 - API logout deletes the token used for the current request and leaves other device tokens valid.
-- Authenticated routes currently require only a valid session or token; no endpoint enforces a role or permission yet.
+- The web dashboard route requires an authenticated session and the `dashboard` permission. Other web routes require only a valid session, and API routes require only a valid Sanctum token.
 - A `login` rate limiter allows five attempts per minute per IP and is applied to the web `POST /login` and `POST /register` routes.
 
 Role-based authorization uses Spatie Laravel Permission:
@@ -51,7 +53,7 @@ Role-based authorization uses Spatie Laravel Permission:
 - Roles and permissions use the `web` guard because the `User` model is the `web` guard's Eloquent provider. Sanctum authenticates that same model, so role and permission checks work for bearer-token API requests.
 - `App\Enums\RoleName` defines role identifiers. The `users:create-superuser` command creates the `superuser` role, assigns it to the new user, and syncs all current permissions to it.
 - `AppServiceProvider` registers a `Gate::before` callback that returns `true` for every ability when the user is a superuser and `null` otherwise. This grants unrestricted access through gates, policies, and `can()` authorization, including permissions added later.
-- The `permission`, `role`, and `role_or_permission` middleware aliases are registered for future authorization-protected routes.
+- The `permission`, `role`, and `role_or_permission` middleware aliases are registered, along with the project's `permission_redirect` middleware. The `dashboard` permission, seeded by `RolesAndPermissionsSeeder`, gates the web dashboard; `superuser`, `admin`, and `moderator` receive it.
 
 See [Roles and permissions](AUTHORIZATION.md) for usage and command documentation.
 
