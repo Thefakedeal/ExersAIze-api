@@ -1,6 +1,6 @@
 # Exersaize API
 
-This repository is currently a Laravel starter application, not yet an exercise API. It serves Laravel's starter welcome page plus responsive web login and registration pages, includes the default user, cache, session, and queue database scaffolding, provides token-based API registration, login, logout, and current-user endpoints for mobile clients using Laravel Sanctum, and includes role-based access control backed by Spatie Laravel Permission. The web authentication pages submit to the same Sanctum token API instead of adding a separate session-based authentication flow. No domain-specific exercise workflows are implemented yet.
+This repository is currently a Laravel starter application, not yet an exercise API. It serves a public welcome screen, a personalized home screen for signed-in users, and a permission-gated dashboard, alongside responsive web login and registration pages. Web authentication uses Laravel's session guard, while mobile clients use token-based API registration, login, logout, and current-user endpoints backed by Laravel Sanctum. Role-based access control is backed by Spatie Laravel Permission, with the `dashboard` permission controlling dashboard access. No domain-specific exercise workflows are implemented yet.
 
 ## Technology
 
@@ -39,6 +39,14 @@ To run database migrations after setup or after changing them:
 php artisan migrate
 ```
 
+Then seed the roles, permissions, and demo accounts:
+
+```sh
+php artisan db:seed
+```
+
+The seeder is idempotent. It creates the `dashboard` permission, the `superuser`, `admin`, and `moderator` roles, and demo users (`superadmin@example.com` and `test@example.com`, both with the development password `password`). Only the seeded superuser has dashboard access until a role is assigned to another account.
+
 ## Run the application
 
 The repository defines a Composer development script:
@@ -76,6 +84,7 @@ The tests use Pest. Feature tests are configured to use `RefreshDatabase` and an
 php artisan serve
 php artisan route:list
 php artisan migrate:status
+php artisan db:seed
 php artisan test
 php artisan users:create-superuser
 ```
@@ -89,3 +98,4 @@ php artisan users:create-superuser
 - [Changelog](docs/CHANGELOG.md) — meaningful project changes
 - [Feature documentation](docs/features/README.md) — feature records, template, and maintenance lifecycle
 - [Web authentication pages](docs/features/web-authentication-pages.md) — login, registration, and home-page logout
+- [Role-based home routing](docs/features/role-based-home-routing.md) — welcome, user home, and permission-gated dashboard access

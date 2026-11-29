@@ -19,3 +19,8 @@ Notable project changes are recorded here. This document follows the Keep a Chan
 - Replaced the web authentication mechanism with Laravel session-based authentication via `WebAuthController`, while preserving the Sanctum token API for mobile/API clients.
 - Added rate limiting for web login and registration attempts.
 - Added feature tests for session-based web authentication, validation, redirects, and logout.
+- Added role-based home routing: a public welcome screen for guests, a personalized home screen for signed-in users, and a permission-gated dashboard at `/dashboard`.
+- Added the `dashboard` permission, seeded idempotently and assigned to the `superuser`, `admin`, and `moderator` roles, with the superuser gate bypass preserved.
+- Added the `permission_redirect` middleware for gate-checked web routes that redirect unauthorized users instead of returning a 403.
+- Added dashboard, welcome, and user-home Blade views with an extensible dashboard layout.
+- Added feature tests for home routing, dashboard access control, seeder behavior, and invalid API tokens.

@@ -4,7 +4,7 @@ Create one Markdown document for each substantial feature. Do not create a featu
 
 ## Feature records
 
-- [Web authentication pages](web-authentication-pages.md) — responsive login, registration, and home-page logout backed by the existing Sanctum token API.
+- [Web authentication pages](web-authentication-pages.md) — responsive login and registration with session-based authentication and a home-page logout.
 - [Role-based home screen routing and access control](role-based-home-routing.md) — guest welcome screen, personalized user home, and a permission-gated dashboard using the `dashboard` permission and `superuser` role bypass.
 
 ## Lifecycle

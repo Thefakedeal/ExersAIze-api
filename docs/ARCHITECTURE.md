@@ -42,7 +42,7 @@ There are no policies, domain services, event listeners, or job classes in the c
 - `config/sanctum.php` sets `stateful` to an empty array and `guard` to an empty array, so API requests authenticate with bearer tokens only and do not fall back to the session-based web guard or SPA cookie authentication.
 - Registration and login return a plain-text token. Tokens are stored hashed in `personal_access_tokens`.
 - The web login and registration pages use Laravel's session-based `web` guard through `WebAuthController`. Submitting the forms creates a server-side session and a remember cookie when "Remember me" is selected. They do not store bearer tokens in browser storage.
-- The home page shows a logout control when a session exists. Logging out posts to `POST /logout`, invalidates the session, regenerates the CSRF token, and redirects to the home page.
+- The user home page shows a logout control when a session exists; guests see the public welcome page. Logging out posts to `POST /logout`, invalidates the session, regenerates the CSRF token, and redirects to the home route.
 - API logout deletes the token used for the current request and leaves other device tokens valid.
 - The web dashboard route requires an authenticated session and the `dashboard` permission. Other web routes require only a valid session, and API routes require only a valid Sanctum token.
 - A `login` rate limiter allows five attempts per minute per IP and is applied to the web `POST /login` and `POST /register` routes.

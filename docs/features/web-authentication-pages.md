@@ -58,6 +58,8 @@ Browser users need a consistent, accessible way to create an account, sign in, a
 - Logging out posts to `POST /logout`, invalidates the session, regenerates the CSRF token, and redirects to the home page.
 - The "Forgot password?" link displays a placeholder notice because password reset is not implemented.
 
+Redirect destinations were later made role-aware by [Role-based home routing](role-based-home-routing.md): users with the `dashboard` permission now land on the dashboard, while other signed-in users stay on the user home screen.
+
 ## Acceptance Criteria
 
 - Both pages render successfully without authentication.
@@ -145,9 +147,9 @@ None. The feature uses the existing `users` table and Laravel session storage.
 
 ## Known Limitations
 
-- Successful authentication redirects to the existing home page because no authenticated dashboard exists yet.
+- At the time of this feature, successful authentication redirected to the home page because no dashboard existed. Role-based home routing now sends permitted users to the dashboard instead.
 - Password reset is not implemented; the link only displays a placeholder notice.
-- There is no authenticated area beyond the home-page logout control yet.
+- At the time of this feature, the only authenticated area was the home-page logout control. The user home and dashboard were added later by [Role-based home routing](role-based-home-routing.md).
 
 ## Future Improvements
 

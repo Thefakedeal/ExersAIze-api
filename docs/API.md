@@ -273,7 +273,8 @@ The `password` and `remember_token` attributes are hidden.
 | `POST` | `/api/login` | Authenticate a user and issue an access token | None |
 | `POST` | `/api/logout` | Revoke the current access token | Bearer token |
 | `GET` | `/api/user` | Return the authenticated user | Bearer token |
-| `GET` | `/` | Render the welcome page (`home` route) | None |
+| `GET` | `/` | Render the public welcome page for guests, or the user home for signed-in users; users with dashboard access are redirected to `/dashboard` (`home` route) | Session (optional) |
+| `GET` | `/dashboard` | Render the permission-gated dashboard (`dashboard` route) | Session + `dashboard` permission |
 | `GET` | `/login` | Render the web login page (`login` route) | None |
 | `GET` | `/register` | Render the web registration page (`register` route) | None |
 | `GET` | `/up` | Framework health check | None |
