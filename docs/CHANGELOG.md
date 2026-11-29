@@ -6,6 +6,10 @@ Notable project changes are recorded here. This document follows the Keep a Chan
 
 ### Added
 
+- Added the Exercise Management feature: a reusable exercise catalog with `ExerciseType`, `ExerciseCategory`, and `ExerciseTrackOption` enums; `Exercise` model; migration; factory; seeder; and granular permissions.
+- Added a Livewire 4 dashboard CRUD for exercises (index with search/filter/pagination, shared create/edit form, detail view, and delete confirmation) gated by `exercises.view`, `exercises.create`, `exercises.update`, and `exercises.delete`.
+- Added authenticated, read-only API endpoints `GET /api/exercises` (full list) and `GET /api/exercises/{exercise}` (detail) with consistent resource serialization.
+- Added feature tests for the exercise API, Livewire components, web access control, model casts, and permission seeder behavior.
 - Added initial project documentation covering setup, the current API surface, architecture, development workflow, and feature-documentation guidance.
 - Added Sanctum token-based API authentication endpoints for registration, login, logout, and the authenticated user, with token-only Sanctum configuration.
 - Added feature tests for API registration, login, logout, validation, and token revocation.

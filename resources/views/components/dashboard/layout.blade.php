@@ -5,8 +5,13 @@
 
     $navigation = [
         ['label' => 'Overview', 'route' => 'dashboard', 'active' => request()->routeIs('dashboard')],
-        ['label' => 'Home', 'route' => 'home', 'active' => false],
     ];
+
+    if ($user->can('exercises.view')) {
+        $navigation[] = ['label' => 'Exercises', 'route' => 'exercises.index', 'active' => request()->routeIs('exercises.*')];
+    }
+
+    $navigation[] = ['label' => 'Home', 'route' => 'home', 'active' => false];
 @endphp
 
 <!DOCTYPE html>
@@ -23,6 +28,7 @@
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         @fonts
+        @livewireStyles
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="min-h-full bg-canvas font-sans text-ink antialiased selection:bg-pine selection:text-white dark:bg-[#0f1210] dark:text-[#f0f1ec]">
@@ -114,5 +120,7 @@
                 </main>
             </div>
         </div>
+
+        @livewireScripts
     </body>
 </html>

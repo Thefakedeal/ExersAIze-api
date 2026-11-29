@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExerciseController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\WebAuthController;
 use Illuminate\Support\Facades\Route;
@@ -26,3 +27,19 @@ Route::post('/logout', [WebAuthController::class, 'logout'])
 Route::get('/dashboard', DashboardController::class)
     ->middleware(['auth', 'permission_redirect:dashboard'])
     ->name('dashboard');
+
+Route::middleware(['auth', 'permission_redirect:exercises.view'])->group(function () {
+    Route::get('/exercises', [ExerciseController::class, 'index'])->name('exercises.index');
+});
+
+Route::middleware(['auth', 'permission_redirect:exercises.create'])->group(function () {
+    Route::get('/exercises/create', [ExerciseController::class, 'create'])->name('exercises.create');
+});
+
+Route::middleware(['auth', 'permission_redirect:exercises.view'])->group(function () {
+    Route::get('/exercises/{exercise}', [ExerciseController::class, 'show'])->name('exercises.show');
+});
+
+Route::middleware(['auth', 'permission_redirect:exercises.update'])->group(function () {
+    Route::get('/exercises/{exercise}/edit', [ExerciseController::class, 'edit'])->name('exercises.edit');
+});

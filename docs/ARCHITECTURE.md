@@ -2,7 +2,7 @@
 
 ## Overview
 
-The application is a small Laravel 13 starter project. Its current HTTP functionality is a public welcome screen, a personalized user home, a permission-gated dashboard, responsive web login and registration pages, token-based authentication endpoints for mobile clients, and Laravel's bootstrap health route. It also includes role-based access control through Spatie Laravel Permission. No exercise-domain feature or application service layer is implemented.
+The application is a small Laravel 13 project. Its HTTP functionality includes a public welcome screen, a personalized user home, a permission-gated dashboard, responsive web login and registration pages, token-based authentication endpoints for mobile clients, an authenticated read-only exercise API, and a Livewire-based exercise management CRUD. Role-based access control is provided by Spatie Laravel Permission.
 
 ## Request and application flow
 
@@ -19,20 +19,21 @@ The welcome and authentication views are rendered by Blade. Vite is configured t
 
 | Area | Current responsibility |
 | --- | --- |
-| `app/Http/Controllers` | Laravel's base controller, `HomeController` for guest and authenticated home routing, `DashboardController` for the permission-gated dashboard, `AuthController` for Sanctum token-based API authentication, and `WebAuthController` for session-based web authentication |
+| `app/Http/Controllers` | Laravel's base controller, `HomeController` for guest and authenticated home routing, `DashboardController` for the permission-gated dashboard, `AuthController` for Sanctum token-based API authentication, `WebAuthController` for session-based web authentication, `ExerciseApiController` for the read-only exercise API, and `ExerciseController` for rendering exercise CRUD pages |
 | `app/Http/Middleware` | `EnsureUserHasPermission` redirects web requests or returns 403 for JSON requests when the authenticated user lacks a required gate ability |
-| `database/seeders` | `RolesAndPermissionsSeeder` creates the `dashboard` permission and assigns it to the `superuser`, `admin`, and `moderator` roles; `DatabaseSeeder` seeds those records plus demo users |
-| `app/Http/Requests` | `RegisterRequest` and `LoginRequest` define API request validation and authorization |
-| `app/Http/Resources` | `UserResource` limits serialized users to `id`, `name`, and `email` for authentication responses |
+| `database/seeders` | `RolesAndPermissionsSeeder` creates permissions and assigns them to roles; `DatabaseSeeder` seeds permissions, demo users, and sample exercises |
+| `app/Http/Requests` | `RegisterRequest` and `LoginRequest` define validation for API requests |
+| `app/Http/Resources` | `UserResource` limits serialized users to `id`, `name`, and `email`; `ExerciseResource` serializes exercise catalog data |
 | `app/Console/Commands` | `CreateSuperuser` creates and maintains the CLI-created superuser account and role |
-| `app/Enums` | `RoleName` defines the role identifiers, including `superuser`, `admin`, `moderator`, and `user` |
+| `app/Enums` | `RoleName` defines role identifiers; `ExerciseType`, `ExerciseCategory`, and `ExerciseTrackOption` define the exercise vocabulary |
 | `app/Models/User.php` | Laravel authenticatable user model using Sanctum's `HasApiTokens` and Spatie's `HasRoles`; fillable fields are `name`, `email`, and `password`; password and remember token are hidden; password is hashed and email verification timestamp cast to datetime |
+| `app/Models/Exercise.php` | Exercise catalog model; casts `exercise_type` to enum and `categories`/`track_options` to arrays |
 | `app/Providers/AppServiceProvider.php` | Uses immutable Carbon dates, prevents destructive database commands in production, configures a stronger default password rule in production, and registers the superuser gate bypass |
 | `routes/` | Web, API, and console routes |
-| `resources/views/` | Contains the public welcome page, user home, dashboard, authentication pages, and shared app, dashboard, and authentication components |
+| `resources/views/` | Contains the public welcome page, user home, dashboard, authentication pages, exercise CRUD pages, Livewire SFC components, and shared app, dashboard, and authentication components |
 | `resources/css/`, `resources/js/` | Vite frontend entry points; CSS uses Tailwind, and JavaScript provides reusable authentication API, form, and navigation behavior |
 
-There are no policies, domain services, event listeners, or job classes in the current source tree; `EnsureUserHasPermission` is the only custom middleware.
+There are no policies, domain services, event listeners, or job classes in the current source tree; `EnsureUserHasPermission` is the only custom middleware. Livewire 4 SFC components under `resources/views/components/exercises/` handle the interactive exercise CRUD UI.
 
 ## Authentication and authorization
 
@@ -62,6 +63,7 @@ See [Roles and permissions](AUTHORIZATION.md) for usage and command documentatio
 The migrations define:
 
 - `users`: identity, unique email, optional email verification time, password, remember token, and timestamps.
+- `exercises`: reusable exercise catalog with unique name, optional description, `exercise_type`, JSON `categories` and `track_options`, and timestamps.
 - `password_reset_tokens`: email-keyed token records.
 - `sessions`: session payloads with an optional indexed `user_id`; the migration does not declare a foreign-key constraint.
 - `personal_access_tokens`: Sanctum API token records, including the polymorphic tokenable user, hashed token, abilities, usage timestamps, and optional expiration.
@@ -71,7 +73,7 @@ The migrations define:
 - `cache` and `cache_locks`: database cache storage.
 - `jobs`, `job_batches`, and `failed_jobs`: database queue support.
 
-The application has only the `User` model. Its declared relationships come from Sanctum's `HasApiTokens` trait (`tokens`) and Spatie's `HasRoles` trait (`roles`, `permissions`). Pivot tables handle role and permission assignments. No exercise-related tables or relationships exist.
+Models include `User` and `Exercise`. `User` relationships come from Sanctum's `HasApiTokens` trait (`tokens`) and Spatie's `HasRoles` trait (`roles`, `permissions`). `Exercise` uses `HasFactory` and casts `exercise_type` to a backed enum and `categories`/`track_options` to arrays. Pivot tables handle role and permission assignments.
 
 ## Queues and integrations
 

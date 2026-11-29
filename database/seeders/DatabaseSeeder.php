@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(RolesAndPermissionsSeeder::class);
+        $this->call(ExerciseSeeder::class);
 
         $superuser = User::query()->firstOrCreate(
             ['email' => 'superadmin@example.com'],

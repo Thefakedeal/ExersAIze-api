@@ -4,7 +4,7 @@
 
 The application exposes a JSON API for mobile clients under the `/api` prefix. Authentication uses Laravel Sanctum personal access tokens sent as bearer tokens. The API is token-only: Sanctum stateful (cookie/SPA) authentication is disabled, and there is no `/sanctum/csrf-cookie` requirement.
 
-The API currently provides registration, login, logout, and current-user endpoints. Domain-specific exercise endpoints are not implemented yet.
+The API provides registration, login, logout, current-user endpoints, and authenticated, read-only exercise endpoints. Domain-specific exercise endpoints are read-only by design; create, update, and delete are only available through the web dashboard.
 
 The application also provides `/login` and `/register` web pages. Their client-side JavaScript submits to `POST /api/login` and `POST /api/register`; the pages do not add session-based web authentication.
 
@@ -265,6 +265,83 @@ The response is the user model without hidden fields; it is not wrapped in a `da
 
 The `password` and `remember_token` attributes are hidden.
 
+## Exercises
+
+The exercise endpoints provide a read-only catalog of exercises for authenticated mobile/API clients. The list endpoint returns every exercise at once, ordered by name.
+
+### List exercises
+
+`GET /api/exercises`
+
+Returns the full list of exercises ordered by name.
+
+#### Example request
+
+```http
+GET /api/exercises HTTP/1.1
+Accept: application/json
+Authorization: Bearer 1|plain-text-token
+```
+
+#### Success response
+
+`200 OK`
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "name": "Bench Press",
+      "description": "Barbell horizontal press on a flat bench.",
+      "exercise_type": "strength",
+      "categories": ["chest", "triceps"],
+      "track_options": ["reps"],
+      "created_at": "2026-11-29T10:00:00.000000Z",
+      "updated_at": "2026-11-29T10:00:00.000000Z"
+    }
+  ]
+}
+```
+
+### Retrieve an exercise
+
+`GET /api/exercises/{exercise}`
+
+Returns a single exercise by ID.
+
+#### Example request
+
+```http
+GET /api/exercises/1 HTTP/1.1
+Accept: application/json
+Authorization: Bearer 1|plain-text-token
+```
+
+#### Success response
+
+`200 OK`
+
+```json
+{
+  "data": {
+    "id": 1,
+    "name": "Bench Press",
+    "description": "Barbell horizontal press on a flat bench.",
+    "exercise_type": "strength",
+    "categories": ["chest", "triceps"],
+    "track_options": ["reps"],
+    "created_at": "2026-11-29T10:00:00.000000Z",
+    "updated_at": "2026-11-29T10:00:00.000000Z"
+  }
+}
+```
+
+#### Missing or unauthenticated
+
+- `401 Unauthorized` when the request lacks a valid bearer token.
+- `404 Not Found` when the exercise does not exist.
+
 ## Routes
 
 | Method | Path | Purpose | Authentication |
@@ -273,8 +350,14 @@ The `password` and `remember_token` attributes are hidden.
 | `POST` | `/api/login` | Authenticate a user and issue an access token | None |
 | `POST` | `/api/logout` | Revoke the current access token | Bearer token |
 | `GET` | `/api/user` | Return the authenticated user | Bearer token |
+| `GET` | `/api/exercises` | List all exercises | Bearer token |
+| `GET` | `/api/exercises/{exercise}` | Retrieve an exercise | Bearer token |
 | `GET` | `/` | Render the public welcome page for guests, or the user home for signed-in users; users with dashboard access are redirected to `/dashboard` (`home` route) | Session (optional) |
 | `GET` | `/dashboard` | Render the permission-gated dashboard (`dashboard` route) | Session + `dashboard` permission |
+| `GET` | `/exercises` | Render the exercise index (`exercises.index` route) | Session + `exercises.view` permission |
+| `GET` | `/exercises/create` | Render the create exercise form (`exercises.create` route) | Session + `exercises.create` permission |
+| `GET` | `/exercises/{exercise}` | Render the exercise detail (`exercises.show` route) | Session + `exercises.view` permission |
+| `GET` | `/exercises/{exercise}/edit` | Render the edit exercise form (`exercises.edit` route) | Session + `exercises.update` permission |
 | `GET` | `/login` | Render the web login page (`login` route) | None |
 | `GET` | `/register` | Render the web registration page (`register` route) | None |
 | `GET` | `/up` | Framework health check | None |

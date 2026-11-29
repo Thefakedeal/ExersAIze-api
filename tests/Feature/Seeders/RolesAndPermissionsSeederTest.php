@@ -6,13 +6,17 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
-test('the seeder creates the dashboard permission on the web guard', function () {
+test('the seeder creates the dashboard and exercise permissions on the web guard', function () {
     $this->seed(RolesAndPermissionsSeeder::class);
 
-    $permission = Permission::findByName('dashboard', 'web');
+    $dashboard = Permission::findByName('dashboard', 'web');
 
-    expect($permission->name)->toBe('dashboard');
-    expect($permission->guard_name)->toBe('web');
+    expect($dashboard->name)->toBe('dashboard');
+    expect($dashboard->guard_name)->toBe('web');
+
+    foreach (['exercises.view', 'exercises.create', 'exercises.update', 'exercises.delete'] as $permissionName) {
+        expect(Permission::findByName($permissionName, 'web'))->not->toBeNull();
+    }
 });
 
 test('the dashboard permission is assigned to the elevated roles', function (RoleName $role) {
@@ -25,12 +29,33 @@ test('the dashboard permission is assigned to the elevated roles', function (Rol
     'moderator' => RoleName::Moderator,
 ]);
 
-test('users without an elevated role do not receive dashboard access', function () {
+test('users without an elevated role do not receive dashboard or exercise access', function () {
     $this->seed(RolesAndPermissionsSeeder::class);
 
     $user = User::factory()->create();
 
     expect($user->can('dashboard'))->toBeFalse();
+    expect($user->can('exercises.view'))->toBeFalse();
+    expect($user->can('exercises.create'))->toBeFalse();
+    expect($user->can('exercises.update'))->toBeFalse();
+    expect($user->can('exercises.delete'))->toBeFalse();
+});
+
+test('admin receives full exercise permissions and moderator receives view and update', function () {
+    $this->seed(RolesAndPermissionsSeeder::class);
+
+    $admin = Role::findByName(RoleName::Admin->value, 'web');
+    $moderator = Role::findByName(RoleName::Moderator->value, 'web');
+
+    expect($admin->hasPermissionTo('exercises.view'))->toBeTrue();
+    expect($admin->hasPermissionTo('exercises.create'))->toBeTrue();
+    expect($admin->hasPermissionTo('exercises.update'))->toBeTrue();
+    expect($admin->hasPermissionTo('exercises.delete'))->toBeTrue();
+
+    expect($moderator->hasPermissionTo('exercises.view'))->toBeTrue();
+    expect($moderator->hasPermissionTo('exercises.update'))->toBeTrue();
+    expect($moderator->hasPermissionTo('exercises.create'))->toBeFalse();
+    expect($moderator->hasPermissionTo('exercises.delete'))->toBeFalse();
 });
 
 test('running the seeder more than once does not duplicate roles or permissions', function () {
@@ -38,6 +63,9 @@ test('running the seeder more than once does not duplicate roles or permissions'
     $this->seed(RolesAndPermissionsSeeder::class);
 
     expect(Permission::query()->where('name', 'dashboard')->count())->toBe(1);
+    foreach (['exercises.view', 'exercises.create', 'exercises.update', 'exercises.delete'] as $permissionName) {
+        expect(Permission::query()->where('name', $permissionName)->count())->toBe(1);
+    }
     expect(Role::query()->whereIn('name', [
         RoleName::Superuser->value,
         RoleName::Admin->value,

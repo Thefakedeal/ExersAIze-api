@@ -66,7 +66,7 @@ $user->syncRoles([RoleName::Admin, RoleName::Moderator]);
 
 Future roles such as `admin`, `moderator`, and `user` already have names in `App\Enums\RoleName`. Add a new enum case for any new role, then create it with the package.
 
-`Database\Seeders\RolesAndPermissionsSeeder` creates the `dashboard` permission on the `web` guard and grants it to the `superuser`, `admin`, and `moderator` roles. It also syncs every existing permission to `superuser` and is safe to run more than once. Run it with `php artisan db:seed`; `DatabaseSeeder` calls it and seeds a demo superuser.
+`Database\Seeders\RolesAndPermissionsSeeder` creates the `dashboard` permission on the `web` guard and grants it to the `superuser`, `admin`, and `moderator` roles. It also creates the `exercises.view`, `exercises.create`, `exercises.update`, and `exercises.delete` permissions, granting full CRUD to `admin`, view + update to `moderator`, and syncing every existing permission to `superuser`. It is safe to run more than once. Run it with `php artisan db:seed`; `DatabaseSeeder` calls it and seeds a demo superuser.
 
 The public API registration endpoint does not assign a default role. A newly registered user has no roles or permissions until a role is assigned through application code or an administrative workflow.
 

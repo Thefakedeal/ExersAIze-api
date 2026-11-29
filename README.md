@@ -1,6 +1,6 @@
 # Exersaize API
 
-This repository is currently a Laravel starter application, not yet an exercise API. It serves a public welcome screen, a personalized home screen for signed-in users, and a permission-gated dashboard, alongside responsive web login and registration pages. Web authentication uses Laravel's session guard, while mobile clients use token-based API registration, login, logout, and current-user endpoints backed by Laravel Sanctum. Role-based access control is backed by Spatie Laravel Permission, with the `dashboard` permission controlling dashboard access. No domain-specific exercise workflows are implemented yet.
+This Laravel application serves a public welcome screen, a personalized home screen for signed-in users, and a permission-gated dashboard, alongside responsive web login and registration pages. It now includes a reusable Exercise Management catalog: an authenticated read-only exercise API for mobile clients and a Livewire 4 dashboard CRUD for authorized users. Web authentication uses Laravel's session guard, while mobile clients use token-based API authentication backed by Laravel Sanctum. Role-based access control is backed by Spatie Laravel Permission, with the `dashboard` permission controlling dashboard access and granular `exercises.*` permissions controlling exercise management.
 
 ## Technology
 

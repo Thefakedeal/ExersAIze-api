@@ -1,5 +1,8 @@
 <?php
 
+use App\Enums\RoleName;
+use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,4 +50,41 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * Create a user with the given role after seeding roles and permissions.
+ */
+function createUserWithRole(RoleName $role): User
+{
+    test()->seed(RolesAndPermissionsSeeder::class);
+
+    $user = User::factory()->create();
+    $user->assignRole($role);
+
+    return $user;
+}
+
+/**
+ * Create an admin user with full exercise CRUD permissions.
+ */
+function adminUser(): User
+{
+    return createUserWithRole(RoleName::Admin);
+}
+
+/**
+ * Create a moderator user with exercise view and update permissions.
+ */
+function moderatorUser(): User
+{
+    return createUserWithRole(RoleName::Moderator);
+}
+
+/**
+ * Create a superuser with unrestricted access.
+ */
+function superuser(): User
+{
+    return createUserWithRole(RoleName::Superuser);
 }
