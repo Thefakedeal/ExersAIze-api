@@ -6,7 +6,7 @@ Completed
 
 ## Overview
 
-Introduce a reusable, content-managed `Exercise` catalog with typed vocabulary — exercise type (`strength` / `bodyweight`), targeted body-part categories, and trackable metrics — exposed read-only over the authenticated Sanctum API and managed through a Livewire 4 dashboard with granular, permission-gated CRUD.
+Introduce a reusable, content-managed `Exercise` catalog with typed vocabulary — exercise type (`strength` / `bodyweight`), targeted body-part categories, and trackable metrics — exposed read-only over a public Sanctum API and managed through a Livewire 4 dashboard with granular, permission-gated CRUD.
 
 ## Motivation
 
@@ -17,7 +17,7 @@ The application has no exercise-domain feature yet: `app/Models` contains only `
 - Persist exercises with a name, optional description, exercise type, body-part categories, and tracking options.
 - Enforce the supported vocabularies (type, categories, tracking options) as the single source of truth.
 - Provide full CRUD for authorized dashboard users through Livewire 4.
-- Provide authenticated, read-only API endpoints for mobile/API consumers.
+- Provide public, read-only API endpoints for mobile/API consumers.
 - Keep the exercise model reusable by future workout, session, and tracking features.
 - Follow existing conventions (enums, permission middleware, API resources, design tokens) with no new dependencies.
 
@@ -30,7 +30,7 @@ The application has no exercise-domain feature yet: `app/Models` contains only `
 - Supported tracking options: `reps`, `time`, `distance`.
 - `categories` and `track_options` support multiple selections and require at least one value.
 - Web dashboard: index table with pagination, search by name, filter by exercise type, and view/edit/delete actions; create and edit forms with multi-select inputs, validation, and helpful errors; read-only show page; delete confirmation.
-- API: `GET /api/exercises` (full list) and `GET /api/exercises/{exercise}` (detail), authenticated via Sanctum bearer tokens, read-only (no create/update/delete endpoints).
+- API: `GET /api/exercises` (full list) and `GET /api/exercises/{exercise}` (detail), publicly accessible and read-only (no create/update/delete endpoints).
 
 ### Non-functional
 
@@ -47,7 +47,7 @@ The application has no exercise-domain feature yet: `app/Models` contains only `
 - Create and edit share one Livewire form; edit prepopulates the current values.
 - Submitting invalid data (duplicate name, invalid type/category/option, empty or duplicated arrays) re-renders the form with field-level errors.
 - Delete asks for confirmation before removing the record.
-- `GET /api/exercises` and `GET /api/exercises/{exercise}` require a valid bearer token; unauthenticated requests return `401`.
+- `GET /api/exercises` and `GET /api/exercises/{exercise}` are public and return data without a bearer token; the API remains read-only.
 - The API list returns every exercise in a single `data` array; the detail returns a single resource; missing records return `404`.
 
 ## Acceptance Criteria
@@ -56,14 +56,14 @@ The application has no exercise-domain feature yet: `app/Models` contains only `
 - All supported category and tracking-option values are representable and validatable; labels render in a humanized form.
 - Web CRUD works end-to-end for the `admin` role (view/create/edit/delete) and view+edit for `moderator`, with `superuser` unrestricted via the gate bypass and role-less users denied.
 - Name uniqueness is enforced with a friendly validation error (and a database backstop).
-- API list and detail return the documented shape and status codes, and reject unauthenticated requests.
+- API list and detail return the documented shape and status codes to unauthenticated requests.
 - Validation rules reject invalid, empty, and duplicated array values.
 - Feature tests cover the changed behavior and its key failure modes; Pint and PHPStan pass.
 
 ## Dependencies
 
 - Livewire 4.4 (SFC component format; `make_command` defaults apply — SFC with the `⚡` prefix).
-- Laravel Sanctum (`auth:sanctum`) for the read-only API.
+- Laravel Sanctum (`auth:sanctum`) for the authentication API endpoints.
 - Spatie Laravel Permission 8.5 with the `permission_redirect` middleware and the `Gate::before` superuser bypass.
 - `App\Enums` backed-string-enum convention (`RoleName`) for exercise vocabulary.
 - Existing `ExerciseResource`/`JsonResource`, `FormRequest`, and `EnsureUserHasPermission` patterns.
@@ -76,7 +76,7 @@ The application has no exercise-domain feature yet: `app/Models` contains only `
 3. Create the `Exercise` model with `#[Fillable(...)]` and casts (`exercise_type` to enum, `categories`/`track_options` to array).
 4. Add `ExerciseFactory` and an `ExerciseSeeder` wired into `DatabaseSeeder`.
 5. Create `ExerciseResource` for the API.
-6. Create `ExerciseApiController` (`index`, `show`) and register the two read-only routes under `auth:sanctum`; the index returns all exercises at once.
+6. Create `ExerciseApiController` (`index`, `show`) and register the two read-only routes outside the `auth:sanctum` group so they are public; the index returns all exercises at once.
 7. Seed `exercises.view`, `exercises.create`, `exercises.update`, `exercises.delete` on the `web` guard: `admin` gets all four, `moderator` gets view + update, `superuser` is covered by the existing permission sync.
 8. Add `ExerciseController` (page rendering only) and named web routes gated per action with `permission_redirect`.
 9. Create the Livewire `Exercises/ExerciseIndex` SFC component (search, type filter, pagination, delete with confirmation, permission-gated actions).
@@ -87,12 +87,12 @@ The application has no exercise-domain feature yet: `app/Models` contains only `
 
 ## API Changes
 
-Two new authenticated, read-only endpoints under the existing `auth:sanctum` group:
+Two new public, read-only endpoints:
 
 | Method | Path | Purpose | Authentication |
 | --- | --- | --- | --- |
-| `GET` | `/api/exercises` | Full list of exercises | Bearer token |
-| `GET` | `/api/exercises/{exercise}` | Exercise detail | Bearer token |
+| `GET` | `/api/exercises` | Full list of exercises | None |
+| `GET` | `/api/exercises/{exercise}` | Exercise detail | None |
 
 Proposed list response shape:
 
@@ -113,7 +113,7 @@ Proposed list response shape:
 }
 ```
 
-The detail endpoint returns a single resource object of the same shape as one `data` element. Status codes: `200` for success, `401` unauthenticated, `404` not found. No write endpoints are exposed.
+The detail endpoint returns a single resource object of the same shape as one `data` element. Status codes: `200` for success, `404` not found. No authentication is required and no write endpoints are exposed.
 
 ## Database Changes
 
@@ -135,7 +135,7 @@ New `exercises` table (proposed): `id`, `name` (string, unique), `description` (
 - Added `App\Enums\ExerciseType`, `App\Enums\ExerciseCategory`, and `App\Enums\ExerciseTrackOption` as backed string enums with `label()` methods.
 - Added the `exercises` migration (`name` unique, indexed `exercise_type`, JSON `categories` and `track_options`) and the `App\Models\Exercise` model with enum/array casts.
 - Added `ExerciseFactory` and `ExerciseSeeder` with representative sample data, wired into `DatabaseSeeder`.
-- Added `ExerciseResource`; added `ExerciseApiController` with read-only `index` (returns all exercises) and `show` under `auth:sanctum`.
+- Added `ExerciseResource`; added `ExerciseApiController` with read-only `index` (returns all exercises) and `show` as public routes.
 - Updated `RolesAndPermissionsSeeder` to create `exercises.view`, `exercises.create`, `exercises.update`, and `exercises.delete`, granting full CRUD to `admin`, view + update to `moderator`, and syncing all permissions to `superuser`.
 - Added `ExerciseController` for page rendering and gated web routes using `permission_redirect`.
 - Created Livewire 4 SFC components `resources/views/components/exercises/⚡exercise-index.blade.php` (search, filter, pagination, delete) and `resources/views/components/exercises/⚡exercise-form.blade.php` (shared create/edit form).
@@ -155,7 +155,7 @@ Verification executed:
 
 Covered behavior:
 
-- `tests/Feature/ExerciseApiTest.php`: full-list shape, ignored pagination params, 401/404/422, and absence of write routes.
+- `tests/Feature/ExerciseApiTest.php`: public list/detail access, authenticated access, ignored pagination params, 404/422, and absence of write routes.
 - `tests/Feature/Livewire/ExerciseIndexTest.php`: search, type filter, pagination, delete confirmation, action visibility per permission.
 - `tests/Feature/Livewire/ExerciseFormTest.php`: create/update, unique-name rejection, invalid/empty/duplicate array rejection, authorization in `save()`.
 - `tests/Feature/ExerciseManagementTest.php`: per-route access/denial for `admin`, `moderator`, role-less users, and guests; dashboard nav visibility.

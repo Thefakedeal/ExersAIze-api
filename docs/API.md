@@ -4,7 +4,7 @@
 
 The application exposes a JSON API for mobile clients under the `/api` prefix. Authentication uses Laravel Sanctum personal access tokens sent as bearer tokens. The API is token-only: Sanctum stateful (cookie/SPA) authentication is disabled, and there is no `/sanctum/csrf-cookie` requirement.
 
-The API provides registration, login, logout, current-user endpoints, and authenticated, read-only exercise endpoints. Domain-specific exercise endpoints are read-only by design; create, update, and delete are only available through the web dashboard.
+The API provides registration, login, logout, current-user endpoints, and public, read-only exercise endpoints. Domain-specific exercise endpoints are read-only and require no authentication; create, update, and delete are only available through the web dashboard.
 
 The application also provides `/login` and `/register` web pages. Their client-side JavaScript submits to `POST /api/login` and `POST /api/register`; the pages do not add session-based web authentication.
 
@@ -27,11 +27,13 @@ Send `Accept: application/json` on every request. Send `Content-Type: applicatio
 - Tokens use the default `['*']` abilities and do not expire by default (`sanctum.expiration` is `null`). They remain valid until revoked.
 - No cookie-based or stateful SPA authentication is configured.
 
+The exercise endpoints are public and do not require a bearer token. All other API endpoints listed below are protected by `auth:sanctum`.
+
 ## Authorization
 
 The application includes role-based access control using Spatie Laravel Permission. Users can receive roles, and roles can receive permissions. See [Roles and permissions](AUTHORIZATION.md) for the data model, superuser command, and middleware examples.
 
-The current API endpoints require only a valid Sanctum token; no endpoint currently requires a specific role or permission. Authentication responses do not include roles or permissions, and the `GET /api/user` response remains the hidden-field-filtered user model. Future permission-protected routes should use the `permission`, `role`, `role_or_permission`, or built-in `can` middleware, or a policy that calls `$user->can()`.
+The exercise endpoints are public. The remaining API endpoints require only a valid Sanctum token; no endpoint currently requires a specific role or permission. Authentication responses do not include roles or permissions, and the `GET /api/user` response remains the hidden-field-filtered user model. Future permission-protected routes should use the `permission`, `role`, `role_or_permission`, or built-in `can` middleware, or a policy that calls `$user->can()`.
 
 ## Response conventions
 
@@ -267,20 +269,19 @@ The `password` and `remember_token` attributes are hidden.
 
 ## Exercises
 
-The exercise endpoints provide a read-only catalog of exercises for authenticated mobile/API clients. The list endpoint returns every exercise at once, ordered by name.
+The exercise endpoints provide a public, read-only catalog of exercises for mobile/API clients. The list endpoint returns every exercise at once, ordered by name. No bearer token is required.
 
 ### List exercises
 
 `GET /api/exercises`
 
-Returns the full list of exercises ordered by name.
+Returns the full list of exercises ordered by name. No authentication is required.
 
 #### Example request
 
 ```http
 GET /api/exercises HTTP/1.1
 Accept: application/json
-Authorization: Bearer 1|plain-text-token
 ```
 
 #### Success response
@@ -308,14 +309,13 @@ Authorization: Bearer 1|plain-text-token
 
 `GET /api/exercises/{exercise}`
 
-Returns a single exercise by ID.
+Returns a single exercise by ID. No authentication is required.
 
 #### Example request
 
 ```http
 GET /api/exercises/1 HTTP/1.1
 Accept: application/json
-Authorization: Bearer 1|plain-text-token
 ```
 
 #### Success response
@@ -337,9 +337,8 @@ Authorization: Bearer 1|plain-text-token
 }
 ```
 
-#### Missing or unauthenticated
+#### Missing exercise
 
-- `401 Unauthorized` when the request lacks a valid bearer token.
 - `404 Not Found` when the exercise does not exist.
 
 ## Routes
@@ -350,8 +349,8 @@ Authorization: Bearer 1|plain-text-token
 | `POST` | `/api/login` | Authenticate a user and issue an access token | None |
 | `POST` | `/api/logout` | Revoke the current access token | Bearer token |
 | `GET` | `/api/user` | Return the authenticated user | Bearer token |
-| `GET` | `/api/exercises` | List all exercises | Bearer token |
-| `GET` | `/api/exercises/{exercise}` | Retrieve an exercise | Bearer token |
+| `GET` | `/api/exercises` | List all exercises | None |
+| `GET` | `/api/exercises/{exercise}` | Retrieve an exercise | None |
 | `GET` | `/` | Render the public welcome page for guests, or the user home for signed-in users; users with dashboard access are redirected to `/dashboard` (`home` route) | Session (optional) |
 | `GET` | `/dashboard` | Render the permission-gated dashboard (`dashboard` route) | Session + `dashboard` permission |
 | `GET` | `/exercises` | Render the exercise index (`exercises.index` route) | Session + `exercises.view` permission |

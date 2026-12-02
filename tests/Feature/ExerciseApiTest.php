@@ -3,12 +3,10 @@
 use App\Models\Exercise;
 use App\Models\User;
 
-test('authenticated users can list all exercises', function () {
-    $user = User::factory()->create();
+test('unauthenticated users can list all exercises', function () {
     Exercise::factory()->count(3)->create();
 
-    $response = $this->withToken($user->createToken('test')->plainTextToken)
-        ->getJson('/api/exercises');
+    $response = $this->getJson('/api/exercises');
 
     $response->assertOk()
         ->assertJsonStructure([
@@ -21,12 +19,10 @@ test('authenticated users can list all exercises', function () {
         ->assertJsonMissingPath('meta');
 });
 
-test('authenticated users can retrieve a single exercise', function () {
-    $user = User::factory()->create();
+test('unauthenticated users can retrieve a single exercise', function () {
     $exercise = Exercise::factory()->create();
 
-    $response = $this->withToken($user->createToken('test')->plainTextToken)
-        ->getJson("/api/exercises/{$exercise->id}");
+    $response = $this->getJson("/api/exercises/{$exercise->id}");
 
     $response->assertOk()
         ->assertJsonPath('data.id', $exercise->id)
@@ -36,25 +32,30 @@ test('authenticated users can retrieve a single exercise', function () {
         ->assertJsonPath('data.track_options', $exercise->track_options);
 });
 
-test('unauthenticated requests to exercise endpoints are rejected', function () {
-    $this->getJson('/api/exercises')->assertUnauthorized();
-    $this->getJson('/api/exercises/1')->assertUnauthorized();
+test('authenticated users can still access exercise endpoints', function () {
+    $user = User::factory()->create();
+    $exercise = Exercise::factory()->create();
+
+    $this->withToken($user->createToken('test')->plainTextToken)
+        ->getJson('/api/exercises')
+        ->assertOk()
+        ->assertJsonCount(1, 'data');
+
+    $this->withToken($user->createToken('test')->plainTextToken)
+        ->getJson("/api/exercises/{$exercise->id}")
+        ->assertOk()
+        ->assertJsonPath('data.id', $exercise->id);
 });
 
 test('missing exercise details return a 404', function () {
-    $user = User::factory()->create();
-
-    $this->withToken($user->createToken('test')->plainTextToken)
-        ->getJson('/api/exercises/999999')
+    $this->getJson('/api/exercises/999999')
         ->assertNotFound();
 });
 
 test('the exercise index ignores pagination parameters', function () {
-    $user = User::factory()->create();
     Exercise::factory()->count(3)->create();
 
-    $this->withToken($user->createToken('test')->plainTextToken)
-        ->getJson('/api/exercises?page=2&per_page=1')
+    $this->getJson('/api/exercises?page=2&per_page=1')
         ->assertOk()
         ->assertJsonCount(3, 'data');
 });
@@ -62,6 +63,10 @@ test('the exercise index ignores pagination parameters', function () {
 test('the exercise api does not expose write endpoints', function () {
     $user = User::factory()->create();
     $token = $user->createToken('test')->plainTextToken;
+
+    $this->postJson('/api/exercises')->assertMethodNotAllowed();
+    $this->putJson('/api/exercises/1')->assertMethodNotAllowed();
+    $this->deleteJson('/api/exercises/1')->assertMethodNotAllowed();
 
     $this->withToken($token)->postJson('/api/exercises')->assertMethodNotAllowed();
     $this->withToken($token)->putJson('/api/exercises/1')->assertMethodNotAllowed();

@@ -2,13 +2,13 @@
 
 ## Overview
 
-The application is a small Laravel 13 project. Its HTTP functionality includes a public welcome screen, a personalized user home, a permission-gated dashboard, responsive web login and registration pages, token-based authentication endpoints for mobile clients, an authenticated read-only exercise API, and a Livewire-based exercise management CRUD. Role-based access control is provided by Spatie Laravel Permission.
+The application is a small Laravel 13 project. Its HTTP functionality includes a public welcome screen, a personalized user home, a permission-gated dashboard, responsive web login and registration pages, token-based authentication endpoints for mobile clients, a public read-only exercise API, and a Livewire-based exercise management CRUD. Role-based access control is provided by Spatie Laravel Permission.
 
 ## Request and application flow
 
 - `bootstrap/app.php` configures the `web`, `api`, and `console` route files and registers the `/up` health route. The `api` route file is loaded under the `/api` prefix.
 - `routes/web.php` maps `GET /` to `HomeController`, named `home`, which renders the public welcome view for guests, redirects users with dashboard access to `/dashboard`, and renders the user home otherwise. It maps `GET /dashboard` to `DashboardController` behind the `auth` and `permission_redirect:dashboard` middleware, and maps `GET /login` and `GET /register` to the authentication views. `POST /login`, `POST /register`, and `POST /logout` are handled by `WebAuthController` using Laravel's session guard.
-- `routes/api.php` maps registration and login endpoints, plus logout and current-user endpoints protected by `auth:sanctum`.
+- `routes/api.php` maps registration and login endpoints, the public read-only exercise endpoints, plus logout and current-user endpoints protected by `auth:sanctum`.
 - `routes/console.php` defines the `inspire` Artisan command. `app/Console/Commands/CreateSuperuser.php` defines the `users:create-superuser` command.
 - The application registers the Spatie `permission`, `role`, and `role_or_permission` middleware aliases in `bootstrap/app.php`, plus the project's `permission_redirect` alias for `App\Http\Middleware\EnsureUserHasPermission`. Authenticated visitors of the login and registration pages are redirected to `route($user->homeRoute())` through the configured `redirectUsersTo` callback.
 - Exception handling requests JSON rendering for `/api/*` paths or requests Laravel recognizes as expecting JSON. Validation errors use Laravel's default JSON error structure; authentication failures return a JSON `message`.
@@ -45,7 +45,7 @@ There are no policies, domain services, event listeners, or job classes in the c
 - The web login and registration pages use Laravel's session-based `web` guard through `WebAuthController`. Submitting the forms creates a server-side session and a remember cookie when "Remember me" is selected. They do not store bearer tokens in browser storage.
 - The user home page shows a logout control when a session exists; guests see the public welcome page. Logging out posts to `POST /logout`, invalidates the session, regenerates the CSRF token, and redirects to the home route.
 - API logout deletes the token used for the current request and leaves other device tokens valid.
-- The web dashboard route requires an authenticated session and the `dashboard` permission. Other web routes require only a valid session, and API routes require only a valid Sanctum token.
+- The web dashboard route requires an authenticated session and the `dashboard` permission. Other web routes require only a valid session. The exercise API endpoints are public, and the remaining JSON API endpoints require a valid Sanctum token.
 - A `login` rate limiter allows five attempts per minute per IP and is applied to the web `POST /login` and `POST /register` routes.
 
 Role-based authorization uses Spatie Laravel Permission:
