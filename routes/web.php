@@ -3,6 +3,7 @@
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExerciseController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\RoutineController;
 use App\Http\Controllers\WebAuthController;
 use Illuminate\Support\Facades\Route;
 
@@ -42,4 +43,20 @@ Route::middleware(['auth', 'permission_redirect:exercises.view'])->group(functio
 
 Route::middleware(['auth', 'permission_redirect:exercises.update'])->group(function () {
     Route::get('/exercises/{exercise}/edit', [ExerciseController::class, 'edit'])->name('exercises.edit');
+});
+
+Route::middleware(['auth', 'permission_redirect:routines.view'])->group(function () {
+    Route::get('/routines', [RoutineController::class, 'index'])->name('routines.index');
+});
+
+Route::middleware(['auth', 'permission_redirect:routines.create'])->group(function () {
+    Route::get('/routines/create', [RoutineController::class, 'create'])->name('routines.create');
+});
+
+Route::middleware(['auth', 'permission_redirect:routines.view'])->group(function () {
+    Route::get('/routines/{routine}', [RoutineController::class, 'show'])->name('routines.show');
+});
+
+Route::middleware(['auth', 'permission_redirect:routines.update'])->group(function () {
+    Route::get('/routines/{routine}/edit', [RoutineController::class, 'edit'])->name('routines.edit');
 });

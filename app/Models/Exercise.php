@@ -9,6 +9,7 @@ use Database\Factories\ExerciseFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -39,5 +40,15 @@ class Exercise extends Model
             'categories' => 'array',
             'track_options' => 'array',
         ];
+    }
+
+    /**
+     * Get the routines that contain the exercise.
+     *
+     * @return BelongsToMany<Routine, $this>
+     */
+    public function routines(): BelongsToMany
+    {
+        return $this->belongsToMany(Routine::class);
     }
 }

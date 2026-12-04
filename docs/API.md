@@ -4,7 +4,7 @@
 
 The application exposes a JSON API for mobile clients under the `/api` prefix. Authentication uses Laravel Sanctum personal access tokens sent as bearer tokens. The API is token-only: Sanctum stateful (cookie/SPA) authentication is disabled, and there is no `/sanctum/csrf-cookie` requirement.
 
-The API provides registration, login, logout, current-user endpoints, and public, read-only exercise endpoints. Domain-specific exercise endpoints are read-only and require no authentication; create, update, and delete are only available through the web dashboard.
+The API provides registration, login, logout, current-user endpoints, and public read-only endpoints for exercises and routines. Exercise and routine creation, update, and deletion are not available through the API.
 
 The application also provides `/login` and `/register` web pages. Their client-side JavaScript submits to `POST /api/login` and `POST /api/register`; the pages do not add session-based web authentication.
 
@@ -27,13 +27,13 @@ Send `Accept: application/json` on every request. Send `Content-Type: applicatio
 - Tokens use the default `['*']` abilities and do not expire by default (`sanctum.expiration` is `null`). They remain valid until revoked.
 - No cookie-based or stateful SPA authentication is configured.
 
-The exercise endpoints are public and do not require a bearer token. All other API endpoints listed below are protected by `auth:sanctum`.
+The exercise and routine read endpoints are public and do not require a bearer token. The remaining protected API endpoints listed below use `auth:sanctum`.
 
 ## Authorization
 
 The application includes role-based access control using Spatie Laravel Permission. Users can receive roles, and roles can receive permissions. See [Roles and permissions](AUTHORIZATION.md) for the data model, superuser command, and middleware examples.
 
-The exercise endpoints are public. The remaining API endpoints require only a valid Sanctum token; no endpoint currently requires a specific role or permission. Authentication responses do not include roles or permissions, and the `GET /api/user` response remains the hidden-field-filtered user model. Future permission-protected routes should use the `permission`, `role`, `role_or_permission`, or built-in `can` middleware, or a policy that calls `$user->can()`.
+The exercise and routine read endpoints are public. Routine permissions are used by the web management UI; they do not protect the routine API read endpoints. Authentication responses do not include roles or permissions, and the `GET /api/user` response remains the hidden-field-filtered user model. Permission-protected routes use the Spatie `permission` middleware, which honors the superuser gate bypass.
 
 ## Response conventions
 
@@ -341,6 +341,93 @@ Accept: application/json
 
 - `404 Not Found` when the exercise does not exist.
 
+## Routines
+
+The routine API is read-only. Its index and detail endpoints are public and require neither a Sanctum bearer token nor a permission. A routine is global content; it has no owner. A routine can contain zero or more exercises, and an exercise can belong to many routines. Exercises have a saved order within each routine, and detail responses return them in that order. Routine creation, update, and deletion are not available through the API; routine management is provided through the permission-protected web UI.
+
+### List routines
+
+`GET /api/routines`
+
+Returns a paginated list of routines ordered by name. The response omits the `exercises` field. No authentication or permission is required.
+
+#### Example request
+
+```http
+GET /api/routines HTTP/1.1
+Accept: application/json
+```
+
+#### Success response
+
+`200 OK`
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "name": "Full Body",
+      "description": "A balanced routine.",
+      "created_at": "2026-12-02T10:00:00.000000Z",
+      "updated_at": "2026-12-02T10:00:00.000000Z"
+    }
+  ],
+  "links": {
+    "first": "http://localhost:8000/api/routines?page=1",
+    "last": "http://localhost:8000/api/routines?page=1",
+    "prev": null,
+    "next": null
+  },
+  "meta": {
+    "current_page": 1,
+    "from": 1,
+    "last_page": 1,
+    "per_page": 15,
+    "to": 1,
+    "total": 1
+  }
+}
+```
+
+### Retrieve a routine
+
+`GET /api/routines/{routine}`
+
+Returns a single routine with its linked exercises. No authentication or permission is required.
+
+#### Success response
+
+`200 OK`
+
+```json
+{
+  "data": {
+    "id": 1,
+    "name": "Full Body",
+    "description": "A balanced routine.",
+    "created_at": "2026-12-02T10:00:00.000000Z",
+    "updated_at": "2026-12-02T10:00:00.000000Z",
+    "exercises": [
+      {
+        "id": 1,
+        "name": "Bench Press",
+        "description": "Barbell horizontal press on a flat bench.",
+        "exercise_type": "strength",
+        "categories": ["chest", "triceps"],
+        "track_options": ["reps"],
+        "created_at": "2026-11-29T10:00:00.000000Z",
+        "updated_at": "2026-11-29T10:00:00.000000Z"
+      }
+    ]
+  }
+}
+```
+
+- `404 Not Found` when the routine does not exist.
+
+The API does not expose `POST`, `PUT`/`PATCH`, or `DELETE` routes for routines. Use the web management UI to create, update, or delete routines; those pages require a session and the corresponding routine permission.
+
 ## Routes
 
 | Method | Path | Purpose | Authentication |
@@ -351,12 +438,18 @@ Accept: application/json
 | `GET` | `/api/user` | Return the authenticated user | Bearer token |
 | `GET` | `/api/exercises` | List all exercises | None |
 | `GET` | `/api/exercises/{exercise}` | Retrieve an exercise | None |
+| `GET` | `/api/routines` | List routines with pagination (`api.routines.index` route) | None |
+| `GET` | `/api/routines/{routine}` | Retrieve a routine with its exercises (`api.routines.show` route) | None |
 | `GET` | `/` | Render the public welcome page for guests, or the user home for signed-in users; users with dashboard access are redirected to `/dashboard` (`home` route) | Session (optional) |
 | `GET` | `/dashboard` | Render the permission-gated dashboard (`dashboard` route) | Session + `dashboard` permission |
 | `GET` | `/exercises` | Render the exercise index (`exercises.index` route) | Session + `exercises.view` permission |
 | `GET` | `/exercises/create` | Render the create exercise form (`exercises.create` route) | Session + `exercises.create` permission |
 | `GET` | `/exercises/{exercise}` | Render the exercise detail (`exercises.show` route) | Session + `exercises.view` permission |
 | `GET` | `/exercises/{exercise}/edit` | Render the edit exercise form (`exercises.edit` route) | Session + `exercises.update` permission |
+| `GET` | `/routines` | Render the routine index (`routines.index` route) | Session + `routines.view` permission |
+| `GET` | `/routines/create` | Render the create routine form (`routines.create` route) | Session + `routines.create` permission |
+| `GET` | `/routines/{routine}` | Render the routine detail (`routines.show` route) | Session + `routines.view` permission |
+| `GET` | `/routines/{routine}/edit` | Render the edit routine form (`routines.edit` route) | Session + `routines.update` permission |
 | `GET` | `/login` | Render the web login page (`login` route) | None |
 | `GET` | `/register` | Render the web registration page (`register` route) | None |
 | `GET` | `/up` | Framework health check | None |

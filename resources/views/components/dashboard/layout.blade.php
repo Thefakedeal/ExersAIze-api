@@ -11,6 +11,10 @@
         $navigation[] = ['label' => 'Exercises', 'route' => 'exercises.index', 'active' => request()->routeIs('exercises.*')];
     }
 
+    if ($user->can('routines.view')) {
+        $navigation[] = ['label' => 'Routines', 'route' => 'routines.index', 'active' => request()->routeIs('routines.*')];
+    }
+
     $navigation[] = ['label' => 'Home', 'route' => 'home', 'active' => false];
 @endphp
 

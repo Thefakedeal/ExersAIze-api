@@ -9,6 +9,8 @@ The application uses [Spatie Laravel Permission](https://spatie.be/docs/laravel-
 - Role names: `App\Enums\RoleName`
 - Superuser role: `superuser`
 - Dashboard permission: `dashboard`, assigned to `superuser`, `admin`, and `moderator` by `RolesAndPermissionsSeeder`
+- Exercise permissions: `exercises.view`, `exercises.create`, `exercises.update`, `exercises.delete`
+- Routine permissions: `routines.view`, `routines.create`, `routines.update`, `routines.delete`
 
 ## Data model
 
@@ -66,7 +68,7 @@ $user->syncRoles([RoleName::Admin, RoleName::Moderator]);
 
 Future roles such as `admin`, `moderator`, and `user` already have names in `App\Enums\RoleName`. Add a new enum case for any new role, then create it with the package.
 
-`Database\Seeders\RolesAndPermissionsSeeder` creates the `dashboard` permission on the `web` guard and grants it to the `superuser`, `admin`, and `moderator` roles. It also creates the `exercises.view`, `exercises.create`, `exercises.update`, and `exercises.delete` permissions, granting full CRUD to `admin`, view + update to `moderator`, and syncing every existing permission to `superuser`. It is safe to run more than once. Run it with `php artisan db:seed`; `DatabaseSeeder` calls it and seeds a demo superuser.
+`Database\Seeders\RolesAndPermissionsSeeder` creates the `dashboard` permission on the `web` guard and grants it to the `superuser`, `admin`, and `moderator` roles. It also creates the `exercises.*` and `routines.*` permissions, granting full CRUD for both resources to `admin`, view + update for both to `moderator`, and syncing every existing permission to `superuser`. It is safe to run more than once. Run it with `php artisan db:seed`; `DatabaseSeeder` calls it and seeds a demo superuser, sample exercises, and sample routines.
 
 The public API registration endpoint does not assign a default role. A newly registered user has no roles or permissions until a role is assigned through application code or an administrative workflow.
 
@@ -176,4 +178,14 @@ public function update(User $user, Exercise $exercise): bool
 }
 ```
 
-No API endpoint currently enforces a specific role or permission; the API authentication endpoints only require a valid Sanctum token. The web `GET /dashboard` route is the first permission-protected route and uses `permission_redirect:dashboard`. Add permission middleware or policy checks when other protected endpoints are introduced.
+The routine API exposes public read-only index and detail endpoints; they require neither authentication nor a permission. Routine creation, update, and deletion are not available through the API. The web routine management pages use `auth` and `permission_redirect` with the relevant `routines.*` permission. The API authentication endpoints require only a valid Sanctum token.
+
+Example routine web route:
+
+```php
+Route::get('/routines', [RoutineController::class, 'index'])
+    ->middleware(['auth', 'permission_redirect:routines.view'])
+    ->name('routines.index');
+```
+
+Add permission middleware or policy checks when other protected endpoints are introduced.

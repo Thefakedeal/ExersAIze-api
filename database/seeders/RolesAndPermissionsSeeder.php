@@ -22,16 +22,35 @@ class RolesAndPermissionsSeeder extends Seeder
         $updateExercises = Permission::findOrCreate('exercises.update', 'web');
         $deleteExercises = Permission::findOrCreate('exercises.delete', 'web');
 
+        $viewRoutines = Permission::findOrCreate('routines.view', 'web');
+        $createRoutines = Permission::findOrCreate('routines.create', 'web');
+        $updateRoutines = Permission::findOrCreate('routines.update', 'web');
+        $deleteRoutines = Permission::findOrCreate('routines.delete', 'web');
+
         foreach ([RoleName::Superuser, RoleName::Admin, RoleName::Moderator] as $roleName) {
             Role::findOrCreate($roleName->value, 'web')
                 ->givePermissionTo($dashboard);
         }
 
         $adminRole = Role::findByName(RoleName::Admin->value, 'web');
-        $adminRole->givePermissionTo([$viewExercises, $createExercises, $updateExercises, $deleteExercises]);
+        $adminRole->givePermissionTo([
+            $viewExercises,
+            $createExercises,
+            $updateExercises,
+            $deleteExercises,
+            $viewRoutines,
+            $createRoutines,
+            $updateRoutines,
+            $deleteRoutines,
+        ]);
 
         $moderatorRole = Role::findByName(RoleName::Moderator->value, 'web');
-        $moderatorRole->givePermissionTo([$viewExercises, $updateExercises]);
+        $moderatorRole->givePermissionTo([
+            $viewExercises,
+            $updateExercises,
+            $viewRoutines,
+            $updateRoutines,
+        ]);
 
         $superuserRole = Role::findByName(RoleName::Superuser->value, 'web');
 
