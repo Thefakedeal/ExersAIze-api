@@ -2,13 +2,13 @@
 
 ## Overview
 
-The application is a small Laravel 13 project. Its HTTP functionality includes a public welcome screen, a personalized user home, a permission-gated dashboard, responsive web login and registration pages, token-based authentication endpoints for mobile clients, public read-only exercise and routine APIs, and Livewire-based exercise and routine management CRUD. Role-based access control is provided by Spatie Laravel Permission.
+The application is a small Laravel 13 project. Its HTTP functionality includes a public welcome screen, a personalized user home, a permission-gated dashboard, responsive web login and registration pages, token-based authentication endpoints for mobile clients, public read-only system exercise and routine APIs, authenticated custom exercise CRUD, and Livewire-based system/custom exercise and routine management. Role-based access control is provided by Spatie Laravel Permission, with explicit ownership for custom exercises.
 
 ## Request and application flow
 
 - `bootstrap/app.php` configures the `web`, `api`, and `console` route files and registers the `/up` health route. The `api` route file is loaded under the `/api` prefix.
-- `routes/web.php` maps `GET /` to `HomeController`, named `home`, which renders the public welcome view for guests, redirects users with dashboard access to `/dashboard`, and renders the user home otherwise. It maps `GET /dashboard` to `DashboardController` behind the `auth` and `permission_redirect:dashboard` middleware, and maps `GET /login` and `GET /register` to the authentication views. `POST /login`, `POST /register`, and `POST /logout` are handled by `WebAuthController` using Laravel's session guard. It also maps the exercise and routine CRUD pages, each behind `auth` and a `permission_redirect` middleware for its action.
-- `routes/api.php` maps registration and login endpoints, public read-only exercise and routine endpoints, plus logout and current-user endpoints protected by `auth:sanctum`. The routine API only exposes `GET /api/routines` and `GET /api/routines/{routine}`; it has no API create, update, or delete routes.
+- `routes/web.php` maps `GET /` to `HomeController`, named `home`, which renders the public welcome view for guests, redirects users with dashboard access to `/dashboard`, and renders the user home otherwise. It maps `GET /dashboard` to `DashboardController` behind the `auth` and `permission_redirect:dashboard` middleware, and maps `GET /login` and `GET /register` to the authentication views. `POST /login`, `POST /register`, and `POST /logout` are handled by `WebAuthController` using Laravel's session guard. System exercise and routine pages retain action-specific `permission_redirect` middleware. Custom exercise pages require only `auth`, with detail/edit ownership enforced by `CustomExerciseController`.
+- `routes/api.php` maps registration and login endpoints, public read-only system exercise and routine endpoints, authenticated custom exercise CRUD, plus logout and current-user endpoints protected by `auth:sanctum`. The routine API only exposes `GET /api/routines` and `GET /api/routines/{routine}`; it has no API create, update, or delete routes. Custom exercise member routes resolve by UUID and return `404` outside the requester's ownership.
 - `routes/console.php` defines the `inspire` Artisan command. `app/Console/Commands/CreateSuperuser.php` defines the `users:create-superuser` command.
 - The application registers the Spatie `permission`, `role`, and `role_or_permission` middleware aliases in `bootstrap/app.php`, plus the project's `permission_redirect` alias for `App\Http\Middleware\EnsureUserHasPermission`. Authenticated visitors of the login and registration pages are redirected to `route($user->homeRoute())` through the configured `redirectUsersTo` callback.
 - Exception handling requests JSON rendering for `/api/*` paths or requests Laravel recognizes as expecting JSON. Validation errors use Laravel's default JSON error structure; authentication failures return a JSON `message`.
@@ -19,22 +19,23 @@ The welcome and authentication views are rendered by Blade. Vite is configured t
 
 | Area | Current responsibility |
 | --- | --- |
-| `app/Http/Controllers` | Laravel's base controller, `HomeController` for guest and authenticated home routing, `DashboardController` for the permission-gated dashboard, `AuthController` for Sanctum token-based API authentication, `WebAuthController` for session-based web authentication, `ExerciseApiController` and `RoutineApiController` for public read-only API endpoints, `ExerciseController` for rendering exercise CRUD pages, and `RoutineController` for rendering routine CRUD pages |
+| `app/Http/Controllers` | Laravel's base controller, home/dashboard/authentication controllers, `ExerciseApiController` and `RoutineApiController` for public read-only endpoints, `CustomExerciseApiController` for authenticated owner CRUD, and thin page controllers for system exercises, custom exercises, and routines |
 | `app/Http/Middleware` | `EnsureUserHasPermission` redirects web requests or returns 403 for JSON requests when the authenticated user lacks a required gate ability |
+| `app/Policies` | `ExercisePolicy` grants system exercise management by permission and custom exercise access by ownership; the existing superuser gate bypass applies to policy checks |
 | `database/seeders` | `RolesAndPermissionsSeeder` creates permissions and assigns them to roles; `DatabaseSeeder` seeds permissions, demo users, sample exercises, and sample routines |
-| `app/Http/Requests` | `RegisterRequest` and `LoginRequest` define validation for API requests; `StoreRoutineRequest` and `UpdateRoutineRequest` contain routine write validation but are not connected to API routes |
-| `app/Http/Resources` | `UserResource` limits serialized users to `id`, `name`, and `email`; `ExerciseResource` serializes exercise catalog data; `RoutineResource` serializes routines and includes exercises only when they are loaded |
+| `app/Http/Requests` | `RegisterRequest` and `LoginRequest` define authentication validation; `StoreExerciseRequest` and `UpdateExerciseRequest` validate owner-scoped custom exercise writes; `StoreRoutineRequest` and `UpdateRoutineRequest` contain routine write validation but are not connected to API routes |
+| `app/Http/Resources` | `UserResource` limits serialized users to `id`, `name`, and `email`; `ExerciseResource` serializes `uuid`, `is_custom`, and exercise catalog data without numeric IDs or `user_id`; `RoutineResource` serializes routines and includes exercises only when they are loaded |
 | `app/Console/Commands` | `CreateSuperuser` creates and maintains the CLI-created superuser account and role |
 | `app/Enums` | `RoleName` defines role identifiers; `ExerciseType`, `ExerciseCategory`, and `ExerciseTrackOption` define the exercise vocabulary |
-| `app/Models/User.php` | Laravel authenticatable user model using Sanctum's `HasApiTokens` and Spatie's `HasRoles`; fillable fields are `name`, `email`, and `password`; password and remember token are hidden; password is hashed and email verification timestamp cast to datetime |
-| `app/Models/Exercise.php` | Exercise catalog model; casts `exercise_type` to enum and `categories`/`track_options` to arrays; exposes a `routines()` belongs-to-many relation |
+| `app/Models/User.php` | Laravel authenticatable user model using Sanctum's `HasApiTokens` and Spatie's `HasRoles`; fillable fields are `name`, `email`, and `password`; password and remember token are hidden; password is hashed and email verification timestamp cast to datetime; owns custom exercises through `exercises()` |
+| `app/Models/Exercise.php` | System/custom exercise model with nullable `user_id` and a unique secondary `uuid`; retains integer primary keys, binds routes by UUID, casts enum/array attributes, exposes `user()` and `routines()` relations, and provides `system()` and `ownedBy()` scopes |
 | `app/Models/Routine.php` | Routine model with fillable `name` and `description`; exposes an `exercises()` belongs-to-many relation |
 | `app/Providers/AppServiceProvider.php` | Uses immutable Carbon dates, prevents destructive database commands in production, configures a stronger default password rule in production, and registers the superuser gate bypass |
 | `routes/` | Web, API, and console routes |
 | `resources/views/` | Contains the public welcome page, user home, dashboard, authentication pages, exercise and routine CRUD pages, Livewire SFC components, and shared app, dashboard, and authentication components |
 | `resources/css/`, `resources/js/` | Vite frontend entry points; CSS uses Tailwind, and JavaScript provides reusable authentication API, form, and navigation behavior |
 
-There are no policies, domain services, event listeners, or job classes in the current source tree; `EnsureUserHasPermission` is the only custom middleware. Livewire 4 SFC components under `resources/views/components/exercises/` and `resources/views/components/routines/` handle the interactive exercise and routine CRUD UIs.
+There are no domain services, event listeners, or job classes in the current source tree; `EnsureUserHasPermission` is the only custom middleware. Livewire 4 SFC components under `resources/views/components/exercises/`, `resources/views/components/custom-exercises/`, and `resources/views/components/routines/` handle the interactive management UIs. Staff exercise components query system content only; custom components query the authenticated owner and authorize mutations through `ExercisePolicy`.
 
 ## Authentication and authorization
 
@@ -46,7 +47,7 @@ There are no policies, domain services, event listeners, or job classes in the c
 - The web login and registration pages use Laravel's session-based `web` guard through `WebAuthController`. Submitting the forms creates a server-side session and a remember cookie when "Remember me" is selected. They do not store bearer tokens in browser storage.
 - The user home page shows a logout control when a session exists; guests see the public welcome page. Logging out posts to `POST /logout`, invalidates the session, regenerates the CSRF token, and redirects to the home route.
 - API logout deletes the token used for the current request and leaves other device tokens valid.
-- The web dashboard and CRUD page routes require an authenticated session and the relevant permission. The exercise and routine read API endpoints are public; the remaining protected JSON API endpoints require a valid Sanctum token.
+- The web dashboard and system management pages require an authenticated session and the relevant permission. Custom exercise pages require a session without a staff permission and enforce ownership in controllers/Livewire. System exercise and routine read API endpoints are public; custom exercise CRUD and the remaining protected JSON API endpoints require a valid Sanctum token.
 - A `login` rate limiter allows five attempts per minute per IP and is applied to the web `POST /login` and `POST /register` routes.
 
 Role-based authorization uses Spatie Laravel Permission:
@@ -64,7 +65,7 @@ See [Roles and permissions](AUTHORIZATION.md) for usage and command documentatio
 The migrations define:
 
 - `users`: identity, unique email, optional email verification time, password, remember token, and timestamps.
-- `exercises`: reusable exercise catalog with unique name, optional description, `exercise_type`, JSON `categories` and `track_options`, and timestamps.
+- `exercises`: reusable system and user-owned exercise catalog with a nullable cascading `user_id`, a unique `uuid`, optional description, `exercise_type`, JSON `categories` and `track_options`, and timestamps. A composite unique `(user_id, name)` index enforces custom names per owner; system name uniqueness is enforced by staff form validation because SQL unique indexes treat `NULL` values as distinct.
 - `routines`: global routine content with unique name, optional description, and timestamps. Routines have no owner column.
 - `exercise_routine`: many-to-many pivot between exercises and routines with cascading foreign keys, a unique `(routine_id, exercise_id)` index, and an ordered `position` column; it has no pivot timestamps.
 - `password_reset_tokens`: email-keyed token records.
@@ -76,7 +77,7 @@ The migrations define:
 - `cache` and `cache_locks`: database cache storage.
 - `jobs`, `job_batches`, and `failed_jobs`: database queue support.
 
-Models include `User`, `Exercise`, and `Routine`. `User` relationships come from Sanctum's `HasApiTokens` trait (`tokens`) and Spatie's `HasRoles` trait (`roles`, `permissions`). `Exercise` uses `HasFactory`, casts `exercise_type` to a backed enum and `categories`/`track_options` to arrays, and belongs to many routines. `Routine` uses `HasFactory` and belongs to many exercises. Pivot tables handle role and permission assignments and the exercise-routine link.
+Models include `User`, `Exercise`, and `Routine`. `User` relationships come from Sanctum's `HasApiTokens` trait (`tokens`), Spatie's `HasRoles` trait (`roles`, `permissions`), and its `exercises()` custom exercise relation. `Exercise` uses `HasFactory` and `HasUuids`; its `uniqueIds()` override generates only the secondary `uuid`, preserving the auto-incrementing integer `id` used by existing pivots. It casts `exercise_type` to a backed enum and `categories`/`track_options` to arrays, optionally belongs to a user, and belongs to many routines. `Routine` uses `HasFactory` and belongs to many exercises. Pivot tables handle role and permission assignments and the exercise-routine link.
 
 ## Queues and integrations
 

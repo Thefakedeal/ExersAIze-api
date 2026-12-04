@@ -6,10 +6,16 @@ Notable project changes are recorded here. This document follows the Keep a Chan
 
 ### Changed
 
+- Split exercises into system records (`user_id` is `NULL`) and user-owned custom records. Staff exercise screens and public exercise API reads now include system records only.
+- Added unique UUIDs to exercises and switched exercise route-model binding and API identifiers from sequential IDs to UUIDs. Exercise resources now include `uuid` and `is_custom`, and no longer expose numeric IDs or `user_id`.
+- Changed exercise name uniqueness from global to per-owner for custom exercises; staff validation still enforces unique system exercise names.
 - Made the read-only exercise API endpoints `GET /api/exercises` and `GET /api/exercises/{exercise}` public; they no longer require a Sanctum bearer token.
 
 ### Added
 
+- Added Custom Exercise Management: authenticated API CRUD under `/api/custom-exercises`, owner-scoped Livewire index/form/detail pages under `/custom-exercises`, a dashboard "My Exercises" navigation item, per-owner validation, and `ExercisePolicy`.
+- Added cascading user ownership and UUID migrations, user/exercise relationships, custom factory state, and system/owner query scopes.
+- Added API, model, policy, Livewire, web access, cross-owner isolation, mass-assignment, validation, and escaping tests for custom exercises.
 - Added the Routine Management feature: a `Routine` model with a unique name and optional description, an `exercise_routine` many-to-many pivot with cascading foreign keys and a unique composite index, a factory, a seeder, and the `routines.view`, `routines.create`, `routines.update`, and `routines.delete` permissions.
 - Added public read-only routine API endpoints: paginated `GET /api/routines` and `GET /api/routines/{routine}` with linked exercises, using `RoutineResource`. Routine create, update, and delete are not available through the API.
 - Added a Livewire 4 routine dashboard CRUD with a searchable, paginated index, delete confirmation, and a shared create/edit form with a paginated, searchable exercise picker and removable selections that sync exercises, gated by the routine permissions.

@@ -11,6 +11,8 @@
         $navigation[] = ['label' => 'Exercises', 'route' => 'exercises.index', 'active' => request()->routeIs('exercises.*')];
     }
 
+    $navigation[] = ['label' => 'My Exercises', 'route' => 'custom-exercises.index', 'active' => request()->routeIs('custom-exercises.*')];
+
     if ($user->can('routines.view')) {
         $navigation[] = ['label' => 'Routines', 'route' => 'routines.index', 'active' => request()->routeIs('routines.*')];
     }

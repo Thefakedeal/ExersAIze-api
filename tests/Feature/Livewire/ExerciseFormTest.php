@@ -4,6 +4,7 @@ use App\Enums\ExerciseCategory;
 use App\Enums\ExerciseTrackOption;
 use App\Enums\ExerciseType;
 use App\Models\Exercise;
+use App\Models\User;
 use Livewire\Livewire;
 
 test('admins can create a valid exercise', function () {
@@ -101,4 +102,30 @@ test('creating an exercise requires the create permission', function () {
         ->set('trackOptions', [ExerciseTrackOption::Reps->value])
         ->call('save')
         ->assertForbidden();
+});
+
+test('a custom exercise name does not block a system exercise with the same name', function () {
+    $admin = adminUser();
+    Exercise::factory()->custom(User::factory()->create())->create(['name' => 'Shared Name']);
+
+    Livewire::actingAs($admin)
+        ->test('exercises.exercise-form')
+        ->set('name', 'Shared Name')
+        ->set('exerciseType', ExerciseType::Strength->value)
+        ->set('categories', [ExerciseCategory::Chest->value])
+        ->set('trackOptions', [ExerciseTrackOption::Reps->value])
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('exercises.index'));
+
+    $this->assertDatabaseHas('exercises', ['name' => 'Shared Name', 'user_id' => null]);
+});
+
+test('staff cannot edit custom exercises through the staff form', function () {
+    $admin = adminUser();
+    $exercise = Exercise::factory()->custom(User::factory()->create())->create();
+
+    Livewire::actingAs($admin)
+        ->test('exercises.exercise-form', ['exercise' => $exercise])
+        ->assertNotFound();
 });

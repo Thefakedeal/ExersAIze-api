@@ -19,7 +19,8 @@ class ExerciseResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->id,
+            'uuid' => $this->uuid,
+            'is_custom' => $this->isCustom(),
             'name' => $this->name,
             'description' => $this->description,
             'exercise_type' => $this->exercise_type->value,

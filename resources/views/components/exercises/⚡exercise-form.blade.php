@@ -32,6 +32,8 @@ new class extends Component
         $this->exercise = $exercise;
 
         if ($exercise instanceof Exercise) {
+            abort_unless($exercise->isSystem(), 404);
+
             $this->name = $exercise->name;
             $this->description = $exercise->description ?? '';
             $this->exerciseType = $exercise->exercise_type->value;
@@ -52,7 +54,7 @@ new class extends Component
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('exercises', 'name')->ignore($this->exercise?->id),
+                Rule::unique('exercises', 'name')->whereNull('user_id')->ignore($this->exercise?->id),
             ],
             'description' => ['nullable', 'string'],
             'exerciseType' => ['required', Rule::enum(ExerciseType::class)],
@@ -86,7 +88,12 @@ new class extends Component
      */
     public function save(): void
     {
-        $this->authorize($this->exercise instanceof Exercise ? 'exercises.update' : 'exercises.create');
+        if ($this->exercise instanceof Exercise) {
+            abort_unless($this->exercise->isSystem(), 404);
+            $this->authorize('update', $this->exercise);
+        } else {
+            $this->authorize('exercises.create');
+        }
 
         $validated = $this->validate();
 

@@ -5,15 +5,17 @@ namespace App\Http\Controllers;
 use App\Http\Resources\ExerciseResource;
 use App\Models\Exercise;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 
 class ExerciseApiController extends Controller
 {
     /**
-     * Return the full list of exercises.
+     * Return the full list of system exercises.
      */
     public function index(): JsonResponse
     {
         $exercises = Exercise::query()
+            ->system()
             ->orderBy('name')
             ->get();
 
@@ -21,10 +23,12 @@ class ExerciseApiController extends Controller
     }
 
     /**
-     * Return the details of a single exercise.
+     * Return the details of a single system exercise.
      */
     public function show(Exercise $exercise): ExerciseResource
     {
+        abort_unless($exercise->isSystem(), Response::HTTP_NOT_FOUND);
+
         return new ExerciseResource($exercise);
     }
 }

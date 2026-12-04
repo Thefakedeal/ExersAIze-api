@@ -3,36 +3,50 @@
 use App\Models\Exercise;
 use App\Models\User;
 
-test('unauthenticated users can list all exercises', function () {
+test('unauthenticated users can list system exercises only', function () {
     Exercise::factory()->count(3)->create();
+    Exercise::factory()->custom(User::factory()->create())->count(2)->create();
 
     $response = $this->getJson('/api/exercises');
 
     $response->assertOk()
         ->assertJsonStructure([
             'data' => [
-                '*' => ['id', 'name', 'description', 'exercise_type', 'categories', 'track_options', 'created_at', 'updated_at'],
+                '*' => ['uuid', 'is_custom', 'name', 'description', 'exercise_type', 'categories', 'track_options', 'created_at', 'updated_at'],
             ],
         ])
         ->assertJsonCount(3, 'data')
+        ->assertJsonPath('data.0.is_custom', false)
+        ->assertJsonMissingPath('data.0.id')
+        ->assertJsonMissingPath('data.0.user_id')
         ->assertJsonMissingPath('links')
         ->assertJsonMissingPath('meta');
 });
 
-test('unauthenticated users can retrieve a single exercise', function () {
+test('unauthenticated users can retrieve a system exercise by uuid', function () {
     $exercise = Exercise::factory()->create();
 
-    $response = $this->getJson("/api/exercises/{$exercise->id}");
+    $response = $this->getJson("/api/exercises/{$exercise->uuid}");
 
     $response->assertOk()
-        ->assertJsonPath('data.id', $exercise->id)
+        ->assertJsonPath('data.uuid', $exercise->uuid)
+        ->assertJsonPath('data.is_custom', false)
         ->assertJsonPath('data.name', $exercise->name)
         ->assertJsonPath('data.exercise_type', $exercise->exercise_type->value)
         ->assertJsonPath('data.categories', $exercise->categories)
-        ->assertJsonPath('data.track_options', $exercise->track_options);
+        ->assertJsonPath('data.track_options', $exercise->track_options)
+        ->assertJsonMissingPath('data.id')
+        ->assertJsonMissingPath('data.user_id');
 });
 
-test('authenticated users can still access exercise endpoints', function () {
+test('the public exercise detail returns 404 for a custom exercise', function () {
+    $exercise = Exercise::factory()->custom(User::factory()->create())->create();
+
+    $this->getJson("/api/exercises/{$exercise->uuid}")
+        ->assertNotFound();
+});
+
+test('authenticated users can still access system exercise endpoints', function () {
     $user = User::factory()->create();
     $exercise = Exercise::factory()->create();
 
@@ -42,13 +56,13 @@ test('authenticated users can still access exercise endpoints', function () {
         ->assertJsonCount(1, 'data');
 
     $this->withToken($user->createToken('test')->plainTextToken)
-        ->getJson("/api/exercises/{$exercise->id}")
+        ->getJson("/api/exercises/{$exercise->uuid}")
         ->assertOk()
-        ->assertJsonPath('data.id', $exercise->id);
+        ->assertJsonPath('data.uuid', $exercise->uuid);
 });
 
 test('missing exercise details return a 404', function () {
-    $this->getJson('/api/exercises/999999')
+    $this->getJson('/api/exercises/00000000-0000-0000-0000-000000000000')
         ->assertNotFound();
 });
 

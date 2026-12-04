@@ -103,5 +103,19 @@ test('the dashboard navigation hides exercises for users without view permission
     $this->actingAs($user)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertDontSee('Exercises');
+        ->assertDontSee(route('exercises.index'))
+        ->assertSee('My Exercises');
+});
+
+test('staff exercise detail and edit pages return 404 for custom exercises', function () {
+    $admin = adminUser();
+    $exercise = Exercise::factory()->custom(User::factory()->create())->create();
+
+    $this->actingAs($admin)
+        ->get(route('exercises.show', $exercise))
+        ->assertNotFound();
+
+    $this->actingAs($admin)
+        ->get(route('exercises.edit', $exercise))
+        ->assertNotFound();
 });

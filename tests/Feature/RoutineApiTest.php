@@ -47,8 +47,8 @@ test('authenticated users with permission can retrieve a routine with its exerci
         ->assertJsonPath('data.id', $routine->id)
         ->assertJsonPath('data.name', $routine->name)
         ->assertJsonCount(2, 'data.exercises')
-        ->assertJsonPath('data.exercises.0.id', $exercises[1]->id)
-        ->assertJsonPath('data.exercises.1.id', $exercises[0]->id);
+        ->assertJsonPath('data.exercises.0.uuid', $exercises[1]->uuid)
+        ->assertJsonPath('data.exercises.1.uuid', $exercises[0]->uuid);
 });
 
 test('authorized users can create a routine with exercises in the requested order', function () {
@@ -67,8 +67,8 @@ test('authorized users can create a routine with exercises in the requested orde
     $response->assertCreated()
         ->assertJsonPath('data.name', 'Full Body')
         ->assertJsonCount(2, 'data.exercises')
-        ->assertJsonPath('data.exercises.0.id', $orderedIds[0])
-        ->assertJsonPath('data.exercises.1.id', $orderedIds[1]);
+        ->assertJsonPath('data.exercises.0.uuid', $exercises[1]->uuid)
+        ->assertJsonPath('data.exercises.1.uuid', $exercises[0]->uuid);
 
     $routine = Routine::query()->where('name', 'Full Body')->firstOrFail();
 
@@ -78,8 +78,8 @@ test('authorized users can create a routine with exercises in the requested orde
     $this->withToken($token)
         ->getJson("/api/routines/{$routine->id}")
         ->assertOk()
-        ->assertJsonPath('data.exercises.0.id', $orderedIds[0])
-        ->assertJsonPath('data.exercises.1.id', $orderedIds[1]);
+        ->assertJsonPath('data.exercises.0.uuid', $exercises[1]->uuid)
+        ->assertJsonPath('data.exercises.1.uuid', $exercises[0]->uuid);
 });
 
 test('authorized users can update a routine and replace its exercises in the requested order', function () {
@@ -100,8 +100,8 @@ test('authorized users can update a routine and replace its exercises in the req
         ->assertJsonPath('data.id', $routine->id)
         ->assertJsonPath('data.name', 'New Routine')
         ->assertJsonCount(2, 'data.exercises')
-        ->assertJsonPath('data.exercises.0.id', $third->id)
-        ->assertJsonPath('data.exercises.1.id', $first->id);
+        ->assertJsonPath('data.exercises.0.uuid', $third->uuid)
+        ->assertJsonPath('data.exercises.1.uuid', $first->uuid);
 
     $this->assertDatabaseHas('routines', ['id' => $routine->id, 'name' => 'New Routine']);
     $this->assertDatabaseHas('exercise_routine', ['routine_id' => $routine->id, 'exercise_id' => $third->id, 'position' => 0]);

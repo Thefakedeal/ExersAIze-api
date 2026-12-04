@@ -27,6 +27,7 @@ new class extends Component
     public function exercises()
     {
         return Exercise::query()
+            ->system()
             ->when($this->search, function ($query): void {
                 $query->where('name', 'like', '%'.Str::lower($this->search).'%');
             })
@@ -43,9 +44,10 @@ new class extends Component
      */
     public function delete(int $id): void
     {
-        $this->authorize('exercises.delete');
+        $exercise = Exercise::query()->system()->findOrFail($id);
 
-        $exercise = Exercise::query()->findOrFail($id);
+        $this->authorize('delete', $exercise);
+
         $exercise->delete();
 
         $this->dispatch('exercise-deleted');

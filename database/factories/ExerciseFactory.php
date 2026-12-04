@@ -6,6 +6,7 @@ use App\Enums\ExerciseCategory;
 use App\Enums\ExerciseTrackOption;
 use App\Enums\ExerciseType;
 use App\Models\Exercise;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -33,5 +34,15 @@ class ExerciseFactory extends Factory
                 fake()->numberBetween(1, 3),
             ))->values()->all(),
         ];
+    }
+
+    /**
+     * Indicate that the exercise is custom and owned by the given user.
+     */
+    public function custom(User $user): static
+    {
+        return $this->state(fn (): array => [
+            'user_id' => $user->id,
+        ]);
     }
 }

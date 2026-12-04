@@ -2,7 +2,7 @@
 
 ## Status
 
-Planned
+Completed
 
 ## Overview
 
@@ -633,10 +633,67 @@ Extend `tests/Feature/ExerciseManagementTest.php`:
 4. Run `npm run build`.
 5. Update `docs/API.md`, `docs/AUTHORIZATION.md`, `docs/ARCHITECTURE.md`, and `docs/CHANGELOG.md`.
 
+## Delivered Acceptance Criteria
+
+- Any authenticated user can create, list, view, update, and delete their own custom exercises through both the web UI and bearer-token API.
+- Custom exercise collections and member actions exclude system exercises and every other user's records. Cross-owner and system-resource requests to custom endpoints return `404`.
+- The existing staff `/exercises` pages and public `/api/exercises` endpoints expose system exercises only. Staff forms and delete actions also reject custom records when invoked directly.
+- The public exercise API remains read-only and resolves system exercises by UUID. It returns `404` for custom exercise UUIDs.
+- Custom names are unique per owner, different users may reuse a name, UUIDs are unique, and deleting a user cascades to their custom exercises.
+- Client-supplied `user_id` values are ignored and never serialized. Numeric exercise IDs are no longer exposed in exercise API resources.
+- Validation covers required fields, supported enum values, non-empty arrays, duplicate array values, and per-owner names for both API and Livewire writes.
+
+## Technical Decisions
+
+- **Secondary UUID generation:** Laravel 13's `HasUuids` trait targets the primary key by default. `Exercise::uniqueIds()` returns only `['uuid']`, so new records receive UUIDs without changing the auto-incrementing integer `id` used by the existing `exercise_routine` pivot. Existing rows are backfilled by the UUID migration.
+- **UUID-only public identity:** `getRouteKeyName()` returns `uuid`, and `ExerciseResource` replaces the numeric `id` with `uuid` while adding `is_custom`. This follows the security requirement not to expose sequential exercise IDs. Nested exercise resources in routine responses use the same contract.
+- **Ownership before update validation:** `UpdateExerciseRequest::authorize()` returns `404` for non-owned/system exercises before field validation. Controllers repeat the explicit owner check, preventing validation responses from revealing hidden records.
+- **Relationship-based creation:** API and Livewire creation use `$user->exercises()->create(...)` with validated attributes. This assigns ownership from the authenticated user rather than request input.
+- **System-content guards:** In addition to the planned index/form query changes, staff detail/edit controllers, staff form mounting/saving, and staff deletion explicitly reject custom exercises. This closes direct-request and forged-Livewire-action paths.
+- **Consistent UI:** Custom pages reuse the existing dashboard layout, design tokens, responsive tables/forms, dark-mode styles, and delete confirmation. No frontend dependencies were added.
+
+## Implementation Summary
+
+- Added the `user_id` and `uuid` migrations, including the per-owner name index, user-delete cascade, UUID backfill, and rollback definitions. Both migrations ran successfully against the development MySQL database and the in-memory SQLite test database.
+- Updated `Exercise` with ownership classification, relations, query scopes, UUID generation/binding, and mass-assignment rules; added `User::exercises()` and `ExerciseFactory::custom()`.
+- Added `ExercisePolicy`, owner-scoped custom API/web controllers, `StoreExerciseRequest`, and `UpdateExerciseRequest`.
+- Added authenticated custom API CRUD routes and authenticated custom web page routes. Updated public and staff exercise behavior to system-only.
+- Added the custom exercise Livewire index and shared create/edit form, four Blade pages, and the "My Exercises" dashboard navigation item.
+- Added and updated API, model, policy, Livewire, web-management, and routine-resource integration tests.
+- Updated `docs/API.md`, `docs/AUTHORIZATION.md`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`, `docs/features/README.md`, and this feature record.
+
+## Testing
+
+Verification executed:
+
+- `php artisan migrate --no-interaction`: both new migrations completed successfully.
+- Focused custom/system exercise test command covering ten test files: **73 tests passed, 310 assertions**.
+- `php artisan test --compact`: **168 of 178 tests passed, 729 assertions**. The remaining **10 failures are pre-existing `RoutineApiTest` failures** for missing routine write routes and expected routine API authentication/permission behavior. The baseline before this feature had the same 10 failures (121 of 131 passing).
+- `vendor/bin/pint --dirty --format agent`: completed successfully; Pint normalized method-chaining indentation in `routes/api.php`.
+- `vendor/bin/phpstan analyse --memory-limit=1G`: **passed with no errors**. The default 128 MB worker limit was insufficient in this environment; the explicit memory limit resolved it. PHP also emitted a non-fatal warning that the optional PHPStan turbo extension could not be loaded.
+- `npm run build`: **completed successfully**. Vite reported only the existing optional `fontaine` fallback-optimization notice.
+- `php artisan route:list --path=custom-exercises --except-vendor`: confirmed all **five API and four web routes**.
+
+Coverage added:
+
+- `CustomExerciseApiTest`: authentication, creation and ownership assignment, ignored `user_id`, validation, per-owner names, owner-only pagination/detail/update/delete, system/custom separation, and cross-owner `404` behavior.
+- `ExerciseApiTest`: public system-only list/detail, UUID resources, and custom-detail `404` behavior.
+- `Models/ExerciseTest`: classification, relations, scopes, UUID generation/uniqueness, retained integer primary keys, and user-delete cascade.
+- `Policies/ExercisePolicyTest`: owner/non-owner rules, staff system permissions, staff isolation from custom content, and the superuser policy bypass.
+- `Livewire/CustomExerciseFormTest` and `CustomExerciseIndexTest`: create/edit/delete, validation, search, owner isolation, and system-resource rejection.
+- `CustomExerciseManagementTest`: authenticated/guest page access, cross-owner/system `404` responses, and escaped user content.
+- Existing staff exercise tests now verify custom records are hidden and cannot be edited/deleted through staff components or pages. Routine API resource assertions now expect exercise UUIDs.
+
+Not verified:
+
+- No real-browser interaction test was run; coverage is through HTTP feature tests and Livewire component tests.
+- The unrelated pre-existing routine API failures remain unresolved and are outside this feature's scope.
+
 ## Risks and Backward Compatibility
 
 - `GET /api/exercises` now returns system exercises only. After the migration every existing exercise is a system exercise, so no data is lost.
 - `GET /api/exercises/{uuid}` returns `404` for a custom exercise. Mobile clients must use the custom endpoints for user content.
+- Exercise resources no longer expose the sequential numeric `id`, and exercise routes no longer resolve numeric IDs. API and web clients must retain and use the `uuid` field. Nested exercise resources in routine responses follow the same serialization contract.
 - The composite unique `(user_id, name)` index lets different users use the same exercise name. It keeps names unique per owner.
 
 ## Known Limitations

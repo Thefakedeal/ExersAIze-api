@@ -28,6 +28,8 @@ class ExerciseController extends Controller
      */
     public function show(Exercise $exercise): View
     {
+        abort_unless($exercise->isSystem(), 404);
+
         return view('exercises.show', ['exercise' => $exercise]);
     }
 
@@ -36,6 +38,8 @@ class ExerciseController extends Controller
      */
     public function edit(Exercise $exercise): View
     {
+        abort_unless($exercise->isSystem(), 404);
+
         return view('exercises.edit', ['exercise' => $exercise]);
     }
 }

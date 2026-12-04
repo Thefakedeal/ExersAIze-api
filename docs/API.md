@@ -4,7 +4,7 @@
 
 The application exposes a JSON API for mobile clients under the `/api` prefix. Authentication uses Laravel Sanctum personal access tokens sent as bearer tokens. The API is token-only: Sanctum stateful (cookie/SPA) authentication is disabled, and there is no `/sanctum/csrf-cookie` requirement.
 
-The API provides registration, login, logout, current-user endpoints, and public read-only endpoints for exercises and routines. Exercise and routine creation, update, and deletion are not available through the API.
+The API provides registration, login, logout, current-user endpoints, public read-only endpoints for system exercises and routines, and authenticated CRUD endpoints for user-owned custom exercises. System exercise and routine creation, update, and deletion are not available through the API.
 
 The application also provides `/login` and `/register` web pages. Their client-side JavaScript submits to `POST /api/login` and `POST /api/register`; the pages do not add session-based web authentication.
 
@@ -27,13 +27,13 @@ Send `Accept: application/json` on every request. Send `Content-Type: applicatio
 - Tokens use the default `['*']` abilities and do not expire by default (`sanctum.expiration` is `null`). They remain valid until revoked.
 - No cookie-based or stateful SPA authentication is configured.
 
-The exercise and routine read endpoints are public and do not require a bearer token. The remaining protected API endpoints listed below use `auth:sanctum`.
+The system exercise and routine read endpoints are public and do not require a bearer token. Custom exercise endpoints and the remaining protected API endpoints listed below use `auth:sanctum`.
 
 ## Authorization
 
 The application includes role-based access control using Spatie Laravel Permission. Users can receive roles, and roles can receive permissions. See [Roles and permissions](AUTHORIZATION.md) for the data model, superuser command, and middleware examples.
 
-The exercise and routine read endpoints are public. Routine permissions are used by the web management UI; they do not protect the routine API read endpoints. Authentication responses do not include roles or permissions, and the `GET /api/user` response remains the hidden-field-filtered user model. Permission-protected routes use the Spatie `permission` middleware, which honors the superuser gate bypass.
+The system exercise and routine read endpoints are public. Custom exercise endpoints require authentication but no staff permission; owner scoping restricts every result and action to the authenticated user's records. Routine permissions are used by the web management UI; they do not protect the routine API read endpoints. Authentication responses do not include roles or permissions, and the `GET /api/user` response remains the hidden-field-filtered user model. Permission-protected routes use the Spatie `permission` middleware, which honors the superuser gate bypass.
 
 ## Response conventions
 
@@ -269,13 +269,33 @@ The `password` and `remember_token` attributes are hidden.
 
 ## Exercises
 
-The exercise endpoints provide a public, read-only catalog of exercises for mobile/API clients. The list endpoint returns every exercise at once, ordered by name. No bearer token is required.
+Exercises are either system content or user-owned custom content. Public exercise endpoints expose system exercises only. Custom exercise endpoints require a bearer token and return only the authenticated user's records.
 
-### List exercises
+Every exercise is identified externally by its `uuid`. Numeric exercise IDs and `user_id` are not included in exercise resources. The `is_custom` field distinguishes the two kinds.
+
+### Exercise resource
+
+```json
+{
+  "uuid": "018f2b5c-6a7f-7b12-9d6f-2f8a4e0c9c11",
+  "is_custom": false,
+  "name": "Bench Press",
+  "description": "Barbell horizontal press on a flat bench.",
+  "exercise_type": "strength",
+  "categories": ["chest", "triceps"],
+  "track_options": ["reps"],
+  "created_at": "2026-11-29T10:00:00.000000Z",
+  "updated_at": "2026-11-29T10:00:00.000000Z"
+}
+```
+
+List responses wrap resources in `data`. Single-resource responses wrap one resource in `data`.
+
+### List system exercises
 
 `GET /api/exercises`
 
-Returns the full list of exercises ordered by name. No authentication is required.
+Returns all system exercises at once, ordered by name. Custom exercises are excluded. No authentication is required, and pagination parameters are ignored.
 
 #### Example request
 
@@ -292,7 +312,8 @@ Accept: application/json
 {
   "data": [
     {
-      "id": 1,
+      "uuid": "018f2b5c-6a7f-7b12-9d6f-2f8a4e0c9c11",
+      "is_custom": false,
       "name": "Bench Press",
       "description": "Barbell horizontal press on a flat bench.",
       "exercise_type": "strength",
@@ -305,41 +326,96 @@ Accept: application/json
 }
 ```
 
-### Retrieve an exercise
+### Retrieve a system exercise
 
-`GET /api/exercises/{exercise}`
+`GET /api/exercises/{uuid}`
 
-Returns a single exercise by ID. No authentication is required.
+Returns one system exercise by UUID. No authentication is required.
+
+- `200 OK` returns the exercise resource.
+- `404 Not Found` is returned when the UUID does not exist or belongs to a custom exercise.
+- The endpoint remains read-only; no system exercise write routes are exposed.
+
+## Custom exercises
+
+All custom exercise endpoints require `Authorization: Bearer <token>`. They do not require an `exercises.*` staff permission. A request for a system exercise or another user's custom exercise returns `404 Not Found`, which avoids revealing that the resource exists.
+
+### List custom exercises
+
+`GET /api/custom-exercises`
+
+Returns the authenticated user's custom exercises, paginated and ordered by name. System exercises and other users' records are excluded.
+
+- `200 OK` returns `data`, `links`, and `meta` using Laravel's paginated resource structure.
+- `401 Unauthorized` is returned when the bearer token is missing or invalid.
+
+### Create a custom exercise
+
+`POST /api/custom-exercises`
+
+Creates an exercise owned by the authenticated user and returns `201 Created` with its resource. Ownership always comes from the authenticated token. A client-supplied `user_id` is ignored.
+
+#### Request parameters
+
+| Field | Type | Required | Rules |
+| --- | --- | --- | --- |
+| `name` | string | Yes | Maximum 255 characters; unique among the authenticated user's custom exercises |
+| `description` | string | No | Nullable string |
+| `exercise_type` | string | Yes | `strength` or `bodyweight` |
+| `categories` | array | Yes | At least one supported, non-duplicate exercise category |
+| `track_options` | array | Yes | At least one of `reps`, `time`, or `distance`; duplicates are rejected |
+
+Different users may use the same custom exercise name. Reusing a name already owned by the requester returns `422 Unprocessable Entity`.
 
 #### Example request
 
 ```http
-GET /api/exercises/1 HTTP/1.1
+POST /api/custom-exercises HTTP/1.1
+Content-Type: application/json
 Accept: application/json
-```
+Authorization: Bearer 1|plain-text-token
 
-#### Success response
-
-`200 OK`
-
-```json
 {
-  "data": {
-    "id": 1,
-    "name": "Bench Press",
-    "description": "Barbell horizontal press on a flat bench.",
-    "exercise_type": "strength",
-    "categories": ["chest", "triceps"],
-    "track_options": ["reps"],
-    "created_at": "2026-11-29T10:00:00.000000Z",
-    "updated_at": "2026-11-29T10:00:00.000000Z"
-  }
+  "name": "My Bench Press",
+  "description": "My preferred bench variation.",
+  "exercise_type": "strength",
+  "categories": ["chest", "triceps"],
+  "track_options": ["reps"]
 }
 ```
 
-#### Missing exercise
+The created resource has `is_custom: true` and includes its generated `uuid`.
 
-- `404 Not Found` when the exercise does not exist.
+### Retrieve a custom exercise
+
+`GET /api/custom-exercises/{uuid}`
+
+Returns one of the authenticated user's custom exercises.
+
+- `200 OK` returns the custom exercise resource.
+- `401 Unauthorized` is returned without valid authentication.
+- `404 Not Found` is returned for an unknown UUID, a system exercise, or another user's custom exercise.
+
+### Update a custom exercise
+
+`PUT /api/custom-exercises/{uuid}`
+
+Updates one of the authenticated user's custom exercises using the same request fields as creation. The current record is ignored by the per-owner name uniqueness check, so a request may keep its existing name. Ownership cannot be changed; a supplied `user_id` is ignored.
+
+- `200 OK` returns the updated resource.
+- `401 Unauthorized` is returned without valid authentication.
+- `404 Not Found` is returned before validation for a system exercise or another user's custom exercise.
+- `422 Unprocessable Entity` is returned when the owned exercise's input is invalid.
+
+### Delete a custom exercise
+
+`DELETE /api/custom-exercises/{uuid}`
+
+Deletes one of the authenticated user's custom exercises.
+
+- `204 No Content` is returned after deletion.
+- `401 Unauthorized` is returned without valid authentication.
+- `404 Not Found` is returned for an unknown UUID, a system exercise, or another user's custom exercise; the record is left unchanged.
 
 ## Routines
 
@@ -410,7 +486,8 @@ Returns a single routine with its linked exercises. No authentication or permiss
     "updated_at": "2026-12-02T10:00:00.000000Z",
     "exercises": [
       {
-        "id": 1,
+        "uuid": "018f2b5c-6a7f-7b12-9d6f-2f8a4e0c9c11",
+        "is_custom": false,
         "name": "Bench Press",
         "description": "Barbell horizontal press on a flat bench.",
         "exercise_type": "strength",
@@ -436,8 +513,13 @@ The API does not expose `POST`, `PUT`/`PATCH`, or `DELETE` routes for routines. 
 | `POST` | `/api/login` | Authenticate a user and issue an access token | None |
 | `POST` | `/api/logout` | Revoke the current access token | Bearer token |
 | `GET` | `/api/user` | Return the authenticated user | Bearer token |
-| `GET` | `/api/exercises` | List all exercises | None |
-| `GET` | `/api/exercises/{exercise}` | Retrieve an exercise | None |
+| `GET` | `/api/exercises` | List system exercises | None |
+| `GET` | `/api/exercises/{uuid}` | Retrieve a system exercise by UUID | None |
+| `GET` | `/api/custom-exercises` | List the user's custom exercises with pagination | Bearer token |
+| `POST` | `/api/custom-exercises` | Create a custom exercise owned by the user | Bearer token |
+| `GET` | `/api/custom-exercises/{uuid}` | Retrieve one of the user's custom exercises | Bearer token |
+| `PUT` | `/api/custom-exercises/{uuid}` | Update one of the user's custom exercises | Bearer token |
+| `DELETE` | `/api/custom-exercises/{uuid}` | Delete one of the user's custom exercises | Bearer token |
 | `GET` | `/api/routines` | List routines with pagination (`api.routines.index` route) | None |
 | `GET` | `/api/routines/{routine}` | Retrieve a routine with its exercises (`api.routines.show` route) | None |
 | `GET` | `/` | Render the public welcome page for guests, or the user home for signed-in users; users with dashboard access are redirected to `/dashboard` (`home` route) | Session (optional) |
@@ -446,6 +528,10 @@ The API does not expose `POST`, `PUT`/`PATCH`, or `DELETE` routes for routines. 
 | `GET` | `/exercises/create` | Render the create exercise form (`exercises.create` route) | Session + `exercises.create` permission |
 | `GET` | `/exercises/{exercise}` | Render the exercise detail (`exercises.show` route) | Session + `exercises.view` permission |
 | `GET` | `/exercises/{exercise}/edit` | Render the edit exercise form (`exercises.edit` route) | Session + `exercises.update` permission |
+| `GET` | `/custom-exercises` | Render the user's custom exercise index | Session |
+| `GET` | `/custom-exercises/create` | Render the custom exercise creation form | Session |
+| `GET` | `/custom-exercises/{uuid}` | Render one of the user's custom exercises | Session + ownership |
+| `GET` | `/custom-exercises/{uuid}/edit` | Render one of the user's custom exercise edit forms | Session + ownership |
 | `GET` | `/routines` | Render the routine index (`routines.index` route) | Session + `routines.view` permission |
 | `GET` | `/routines/create` | Render the create routine form (`routines.create` route) | Session + `routines.create` permission |
 | `GET` | `/routines/{routine}` | Render the routine detail (`routines.show` route) | Session + `routines.view` permission |

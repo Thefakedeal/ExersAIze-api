@@ -2,6 +2,7 @@
 
 use App\Enums\ExerciseType;
 use App\Models\Exercise;
+use App\Models\User;
 use Livewire\Livewire;
 
 test('the index lists exercises with pagination', function () {
@@ -71,4 +72,27 @@ test('deleting an exercise requires the delete permission', function () {
         ->assertForbidden();
 
     $this->assertDatabaseHas('exercises', ['id' => $exercise->id]);
+});
+
+test('the staff index hides custom exercises', function () {
+    $admin = adminUser();
+    Exercise::factory()->create(['name' => 'System Exercise']);
+    Exercise::factory()->custom(User::factory()->create())->create(['name' => 'Private Exercise']);
+
+    Livewire::actingAs($admin)
+        ->test('exercises.exercise-index')
+        ->assertSee('System Exercise')
+        ->assertDontSee('Private Exercise');
+});
+
+test('staff cannot delete custom exercises through the staff index', function () {
+    $admin = adminUser();
+    $exercise = Exercise::factory()->custom(User::factory()->create())->create();
+
+    Livewire::actingAs($admin)
+        ->test('exercises.exercise-index')
+        ->call('delete', $exercise->id)
+        ->assertNotFound();
+
+    $this->assertModelExists($exercise);
 });

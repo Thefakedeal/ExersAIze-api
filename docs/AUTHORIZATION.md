@@ -9,7 +9,8 @@ The application uses [Spatie Laravel Permission](https://spatie.be/docs/laravel-
 - Role names: `App\Enums\RoleName`
 - Superuser role: `superuser`
 - Dashboard permission: `dashboard`, assigned to `superuser`, `admin`, and `moderator` by `RolesAndPermissionsSeeder`
-- Exercise permissions: `exercises.view`, `exercises.create`, `exercises.update`, `exercises.delete`
+- Exercise permissions: `exercises.view`, `exercises.create`, `exercises.update`, `exercises.delete`; these apply to system exercises, not custom exercise ownership
+- Custom exercise authorization: `ExercisePolicy` plus owner-scoped controllers and Livewire queries
 - Routine permissions: `routines.view`, `routines.create`, `routines.update`, `routines.delete`
 
 ## Data model
@@ -49,6 +50,21 @@ $user->getRoleNames();
 `hasPermissionTo()` checks the permissions assigned through roles and does not apply the superuser bypass. Use `can()` for application authorization decisions. Use the role and permission inspection methods when displaying assigned access.
 
 The `User` model exposes `canAccessDashboard()` and `homeRoute()` for routing decisions. Both call `can('dashboard')`, so they honor the superuser bypass.
+
+## Custom exercise ownership
+
+Custom exercises require authentication but no staff role or permission. `App\Policies\ExercisePolicy` defines the model-level rules:
+
+| Exercise kind | View | Update | Delete |
+| --- | --- | --- | --- |
+| System (`user_id` is `NULL`) | Allowed | Requires `exercises.update` | Requires `exercises.delete` |
+| Custom (`user_id` is set) | Owner only | Owner only | Owner only |
+
+The public system exercise API is available without a user and therefore does not invoke the policy. Staff exercise pages and actions retain their existing `exercises.*` middleware and policy checks. Custom exercise web and API routes use authentication only, then apply owner checks.
+
+Controllers and Livewire components constrain custom exercise lookup to the authenticated owner and return `404 Not Found` for a system exercise or another user's custom exercise. Update form requests repeat this check before validation so invalid input cannot reveal a hidden record through a `422` response. Client-supplied `user_id` values are never persisted.
+
+The superuser `Gate::before` bypass applies to direct `ExercisePolicy` checks. HTTP endpoints and Livewire actions still apply their explicit owner scope first, so staff accounts, including superusers, do not browse or mutate other users' custom content through these channels.
 
 ## Assigning roles and permissions
 
