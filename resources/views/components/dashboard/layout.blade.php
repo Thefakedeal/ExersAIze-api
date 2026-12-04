@@ -108,7 +108,7 @@
                         </div>
                     </div>
 
-                    <nav class="flex gap-1 border-t border-line px-5 py-2 lg:hidden dark:border-[#2a312b]" aria-label="Dashboard">
+                    <nav class="flex flex-wrap gap-1 border-t border-line px-5 py-2 lg:hidden dark:border-[#2a312b]" aria-label="Dashboard">
                         @foreach ($navigation as $item)
                             <a
                                 href="{{ route($item['route']) }}"

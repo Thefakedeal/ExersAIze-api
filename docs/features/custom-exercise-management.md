@@ -667,6 +667,7 @@ Extend `tests/Feature/ExerciseManagementTest.php`:
 Verification executed:
 
 - `php artisan migrate --no-interaction`: both new migrations completed successfully.
+- Database schema/read-only query inspection: confirmed the unique `(user_id, name)` and `uuid` indexes, cascading user foreign key, and **6/6 distinct, non-NULL UUIDs** on existing development exercises.
 - Focused custom/system exercise test command covering ten test files: **73 tests passed, 310 assertions**.
 - `php artisan test --compact`: **168 of 178 tests passed, 729 assertions**. The remaining **10 failures are pre-existing `RoutineApiTest` failures** for missing routine write routes and expected routine API authentication/permission behavior. The baseline before this feature had the same 10 failures (121 of 131 passing).
 - `vendor/bin/pint --dirty --format agent`: completed successfully; Pint normalized method-chaining indentation in `routes/api.php`.
