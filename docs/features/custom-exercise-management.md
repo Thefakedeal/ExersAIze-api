@@ -669,7 +669,7 @@ Verification executed:
 - `php artisan migrate --no-interaction`: both new migrations completed successfully.
 - Database schema/read-only query inspection: confirmed the unique `(user_id, name)` and `uuid` indexes, cascading user foreign key, and **6/6 distinct, non-NULL UUIDs** on existing development exercises.
 - Focused custom/system exercise test command covering ten test files: **73 tests passed, 310 assertions**.
-- `php artisan test --compact`: **168 of 178 tests passed, 729 assertions**. The remaining **10 failures are pre-existing `RoutineApiTest` failures** for missing routine write routes and expected routine API authentication/permission behavior. The baseline before this feature had the same 10 failures (121 of 131 passing).
+- `php artisan test --compact`: **178 tests passed, 752 assertions**. `RoutineApiTest` was subsequently aligned with the public, read-only system routine API contract; custom exercise mutations remain covered separately.
 - `vendor/bin/pint --dirty --format agent`: completed successfully; Pint normalized method-chaining indentation in `routes/api.php`.
 - `vendor/bin/phpstan analyse --memory-limit=1G`: **passed with no errors**. The default 128 MB worker limit was insufficient in this environment; the explicit memory limit resolved it. PHP also emitted a non-fatal warning that the optional PHPStan turbo extension could not be loaded.
 - `npm run build`: **completed successfully**. Vite reported only the existing optional `fontaine` fallback-optimization notice.
@@ -683,12 +683,11 @@ Coverage added:
 - `Policies/ExercisePolicyTest`: owner/non-owner rules, staff system permissions, staff isolation from custom content, and the superuser policy bypass.
 - `Livewire/CustomExerciseFormTest` and `CustomExerciseIndexTest`: create/edit/delete, validation, search, owner isolation, and system-resource rejection.
 - `CustomExerciseManagementTest`: authenticated/guest page access, cross-owner/system `404` responses, and escaped user content.
-- Existing staff exercise tests now verify custom records are hidden and cannot be edited/deleted through staff components or pages. Routine API resource assertions now expect exercise UUIDs.
+- Existing staff exercise tests verify custom records are hidden and cannot be edited/deleted through staff components or pages. `RoutineApiTest` verifies public reads for guests, role-less users, and staff, ordered/paginated resources, and `405` responses that leave system routines unchanged on create/update/delete attempts.
 
 Not verified:
 
 - No real-browser interaction test was run; coverage is through HTTP feature tests and Livewire component tests.
-- The unrelated pre-existing routine API failures remain unresolved and are outside this feature's scope.
 
 ## Risks and Backward Compatibility
 
