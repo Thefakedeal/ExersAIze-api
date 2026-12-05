@@ -14,7 +14,7 @@ test('staff users can list routines with pagination', function () {
         ->assertOk()
         ->assertJsonStructure([
             'data' => [
-                '*' => ['id', 'name', 'description', 'created_at', 'updated_at'],
+                '*' => ['id', 'uuid', 'is_custom', 'name', 'description', 'created_at', 'updated_at'],
             ],
             'links',
             'meta',
@@ -42,7 +42,7 @@ test('staff users can retrieve a routine with its exercises in order', function 
     $routine->syncExercises([$exercises[1]->id, $exercises[0]->id]);
 
     $this->withToken($admin->createToken('test')->plainTextToken)
-        ->getJson("/api/routines/{$routine->id}")
+        ->getJson("/api/routines/{$routine->uuid}")
         ->assertOk()
         ->assertJsonPath('data.id', $routine->id)
         ->assertJsonPath('data.name', $routine->name)
@@ -76,7 +76,7 @@ test('system routine updates return 405 and preserve the routine and exercise or
     $routine->syncExercises([$first->id, $second->id, $third->id]);
 
     $this->withToken($admin->createToken('test')->plainTextToken)
-        ->putJson("/api/routines/{$routine->id}", [
+        ->putJson("/api/routines/{$routine->uuid}", [
             'name' => 'New Routine',
             'description' => 'Updated description.',
             'exercises' => [$third->id, $first->id],
@@ -97,7 +97,7 @@ test('system routine deletion returns 405 and preserves the routine', function (
     $routine->syncExercises([$exercise->id]);
 
     $this->withToken($admin->createToken('test')->plainTextToken)
-        ->deleteJson("/api/routines/{$routine->id}")
+        ->deleteJson("/api/routines/{$routine->uuid}")
         ->assertMethodNotAllowed();
 
     $this->assertModelExists($routine);
@@ -121,7 +121,7 @@ test('authenticated users without routine permissions can retrieve a routine', f
     $routine->syncExercises([$exercise->id]);
 
     $this->withToken($user->createToken('test')->plainTextToken)
-        ->getJson("/api/routines/{$routine->id}")
+        ->getJson("/api/routines/{$routine->uuid}")
         ->assertOk()
         ->assertJsonPath('data.name', 'Public Routine')
         ->assertJsonCount(1, 'data.exercises');
@@ -140,7 +140,7 @@ test('unauthenticated users can retrieve a routine with its exercises', function
     $exercise = Exercise::factory()->create();
     $routine->syncExercises([$exercise->id]);
 
-    $this->getJson("/api/routines/{$routine->id}")
+    $this->getJson("/api/routines/{$routine->uuid}")
         ->assertOk()
         ->assertJsonPath('data.name', 'Public Routine')
         ->assertJsonPath('data.exercises.0.uuid', $exercise->uuid)
@@ -152,7 +152,7 @@ test('unauthenticated users can retrieve a routine with its exercises', function
 test('routine details return an empty exercise list when none are linked', function () {
     $routine = Routine::factory()->create();
 
-    $this->getJson("/api/routines/{$routine->id}")
+    $this->getJson("/api/routines/{$routine->uuid}")
         ->assertOk()
         ->assertJsonPath('data.exercises', []);
 });

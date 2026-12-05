@@ -57,6 +57,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Get the custom routines owned by the user.
+     *
+     * @return HasMany<Routine, $this>
+     */
+    public function routines(): HasMany
+    {
+        return $this->hasMany(Routine::class);
+    }
+
+    /**
      * Determine if the user has unrestricted superuser access.
      */
     public function isSuperuser(): bool

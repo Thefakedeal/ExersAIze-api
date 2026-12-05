@@ -31,6 +31,8 @@ new class extends Component
         $this->routine = $routine;
 
         if ($routine instanceof Routine) {
+            abort_unless($routine->isSystem(), 404);
+
             $this->name = $routine->name;
             $this->description = $routine->description ?? '';
             $this->selectedExercises = $routine->exercises()->pluck('exercises.id')->all();
@@ -44,6 +46,7 @@ new class extends Component
     public function exercises()
     {
         return Exercise::query()
+            ->system()
             ->when($this->search, function ($query): void {
                 $query->where('name', 'like', '%'.Str::lower($this->search).'%');
             })
@@ -64,6 +67,7 @@ new class extends Component
         ));
 
         $exercises = Exercise::query()
+            ->system()
             ->whereIn('id', $selectedIds)
             ->get()
             ->keyBy('id');
@@ -131,7 +135,7 @@ new class extends Component
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('routines', 'name')->ignore($this->routine?->id),
+                Rule::unique('routines', 'name')->whereNull('user_id')->ignore($this->routine?->id),
             ],
             'description' => ['nullable', 'string'],
             'selectedExercises' => [
@@ -142,7 +146,10 @@ new class extends Component
                     }
                 },
             ],
-            'selectedExercises.*' => ['integer', 'exists:exercises,id'],
+            'selectedExercises.*' => [
+                'integer',
+                Rule::exists('exercises', 'id')->whereNull('user_id'),
+            ],
         ];
     }
 
@@ -151,7 +158,12 @@ new class extends Component
      */
     public function save(): void
     {
-        $this->authorize($this->routine instanceof Routine ? 'routines.update' : 'routines.create');
+        if ($this->routine instanceof Routine) {
+            abort_unless($this->routine->isSystem(), 404);
+            $this->authorize('update', $this->routine);
+        } else {
+            $this->authorize('routines.create');
+        }
 
         $validated = $this->validate();
 

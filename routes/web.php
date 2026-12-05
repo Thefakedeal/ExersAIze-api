@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CustomExerciseController;
+use App\Http\Controllers\CustomRoutineController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExerciseController;
 use App\Http\Controllers\HomeController;
@@ -51,6 +52,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/custom-exercises/create', [CustomExerciseController::class, 'create'])->name('custom-exercises.create');
     Route::get('/custom-exercises/{exercise}', [CustomExerciseController::class, 'show'])->name('custom-exercises.show');
     Route::get('/custom-exercises/{exercise}/edit', [CustomExerciseController::class, 'edit'])->name('custom-exercises.edit');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/custom-routines', [CustomRoutineController::class, 'index'])->name('custom-routines.index');
+    Route::get('/custom-routines/create', [CustomRoutineController::class, 'create'])->name('custom-routines.create');
+    Route::get('/custom-routines/{routine}', [CustomRoutineController::class, 'show'])->name('custom-routines.show');
+    Route::get('/custom-routines/{routine}/edit', [CustomRoutineController::class, 'edit'])->name('custom-routines.edit');
 });
 
 Route::middleware(['auth', 'permission_redirect:routines.view'])->group(function () {

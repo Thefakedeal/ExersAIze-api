@@ -6,6 +6,9 @@ Notable project changes are recorded here. This document follows the Keep a Chan
 
 ### Changed
 
+- Split routines into system records (`user_id` is `NULL`) and user-owned custom records. Staff routine screens and public routine API reads now include system records only, and staff routine forms accept system exercises only.
+- Added unique UUIDs to routines and switched routine route-model binding and member API identifiers from sequential IDs to UUIDs. Routine resources now include `uuid` and `is_custom` without exposing `user_id`.
+- Changed routine name uniqueness from global to per-owner for custom routines; staff validation still enforces unique system routine names.
 - Split exercises into system records (`user_id` is `NULL`) and user-owned custom records. Staff exercise screens and public exercise API reads now include system records only.
 - Added unique UUIDs to exercises and switched exercise route-model binding and API identifiers from sequential IDs to UUIDs. Exercise resources now include `uuid` and `is_custom`, and no longer expose numeric IDs or `user_id`.
 - Changed exercise name uniqueness from global to per-owner for custom exercises; staff validation still enforces unique system exercise names.
@@ -13,6 +16,9 @@ Notable project changes are recorded here. This document follows the Keep a Chan
 
 ### Added
 
+- Added Custom Routine Management: authenticated API CRUD under `/api/custom-routines`, owner-scoped Livewire index/form/detail pages under `/custom-routines`, drag-and-drop exercise ordering, a dashboard "My Routines" navigation item, per-owner and exercise-ownership validation, and `RoutinePolicy`.
+- Added cascading routine ownership and UUID migrations, user/routine relationships, a custom routine factory state, and system/owner routine query scopes.
+- Added API, model, policy, Livewire, web access, cross-owner isolation, mass-assignment, validation, escaping, and staff/custom separation tests for custom routines.
 - Added Custom Exercise Management: authenticated API CRUD under `/api/custom-exercises`, owner-scoped Livewire index/form/detail pages under `/custom-exercises`, a dashboard "My Exercises" navigation item, per-owner validation, and `ExercisePolicy`.
 - Added cascading user ownership and UUID migrations, user/exercise relationships, custom factory state, and system/owner query scopes.
 - Added API, model, policy, Livewire, web access, cross-owner isolation, mass-assignment, validation, and escaping tests for custom exercises.

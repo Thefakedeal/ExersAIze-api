@@ -11,7 +11,8 @@ The application uses [Spatie Laravel Permission](https://spatie.be/docs/laravel-
 - Dashboard permission: `dashboard`, assigned to `superuser`, `admin`, and `moderator` by `RolesAndPermissionsSeeder`
 - Exercise permissions: `exercises.view`, `exercises.create`, `exercises.update`, `exercises.delete`; these apply to system exercises, not custom exercise ownership
 - Custom exercise authorization: `ExercisePolicy` plus owner-scoped controllers and Livewire queries
-- Routine permissions: `routines.view`, `routines.create`, `routines.update`, `routines.delete`
+- Routine permissions: `routines.view`, `routines.create`, `routines.update`, `routines.delete`; these apply to system routines, not custom routine ownership
+- Custom routine authorization: `RoutinePolicy` plus owner-scoped controllers, form requests, and Livewire queries
 
 ## Data model
 
@@ -65,6 +66,21 @@ The public system exercise API is available without a user and therefore does no
 Controllers and Livewire components constrain custom exercise lookup to the authenticated owner and return `404 Not Found` for a system exercise or another user's custom exercise. Update form requests repeat this check before validation so invalid input cannot reveal a hidden record through a `422` response. Client-supplied `user_id` values are never persisted.
 
 The superuser `Gate::before` bypass applies to direct `ExercisePolicy` checks. HTTP endpoints and Livewire actions still apply their explicit owner scope first, so staff accounts, including superusers, do not browse or mutate other users' custom content through these channels.
+
+## Custom routine ownership
+
+Custom routines require authentication but no staff role or permission. `App\Policies\RoutinePolicy` defines the model-level rules:
+
+| Routine kind | View | Update | Delete |
+| --- | --- | --- | --- |
+| System (`user_id` is `NULL`) | Allowed | Requires `routines.update` | Requires `routines.delete` |
+| Custom (`user_id` is set) | Owner only | Owner only | Owner only |
+
+The public system routine API is available without a user and therefore does not invoke the policy. Staff routine pages and actions retain their existing `routines.*` middleware and policy checks, and their queries are restricted to system routines and system exercises. Custom routine web and API routes use authentication only, then apply owner checks and policy authorization.
+
+Controllers and Livewire components return `404 Not Found` for a system routine or another user's custom routine. `UpdateRoutineRequest` repeats this check before validation so invalid input cannot reveal a hidden record through a `422` response. Custom routine names are unique per owner, and exercise validation permits system exercises and the requester's custom exercises only. Client-supplied `user_id` values are never persisted.
+
+The superuser `Gate::before` bypass applies to direct `RoutinePolicy` checks. HTTP endpoints and Livewire actions still apply their explicit owner scope first, so staff accounts, including superusers, do not browse or mutate other users' custom routines through these channels.
 
 ## Assigning roles and permissions
 
@@ -194,7 +210,7 @@ public function update(User $user, Exercise $exercise): bool
 }
 ```
 
-The routine API exposes public read-only index and detail endpoints; they require neither authentication nor a permission. Routine creation, update, and deletion are not available through the API. The web routine management pages use `auth` and `permission_redirect` with the relevant `routines.*` permission. The API authentication endpoints require only a valid Sanctum token.
+The system routine API exposes public read-only index and detail endpoints; they require neither authentication nor a permission. System routine creation, update, and deletion are not available through the API. Staff system routine pages use `auth` and `permission_redirect` with the relevant `routines.*` permission. Custom routine API and web endpoints require authentication and ownership rather than staff permissions. The API authentication endpoints require only a valid Sanctum token.
 
 Example routine web route:
 

@@ -20,6 +20,8 @@ class RoutineResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'uuid' => $this->uuid,
+            'is_custom' => $this->isCustom(),
             'name' => $this->name,
             'description' => $this->description,
             'created_at' => $this->created_at,

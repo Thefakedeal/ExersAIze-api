@@ -21,6 +21,7 @@ new class extends Component
     public function routines()
     {
         return Routine::query()
+            ->system()
             ->when($this->search, function ($query): void {
                 $query->where('name', 'like', '%'.Str::lower($this->search).'%');
             })
@@ -36,7 +37,8 @@ new class extends Component
     {
         $this->authorize('routines.delete');
 
-        $routine = Routine::query()->findOrFail($id);
+        $routine = Routine::query()
+            ->system()->findOrFail($id);
         $routine->delete();
 
         $this->dispatch('routine-deleted');

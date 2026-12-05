@@ -17,6 +17,8 @@
         $navigation[] = ['label' => 'Routines', 'route' => 'routines.index', 'active' => request()->routeIs('routines.*')];
     }
 
+    $navigation[] = ['label' => 'My Routines', 'route' => 'custom-routines.index', 'active' => request()->routeIs('custom-routines.*')];
+
     $navigation[] = ['label' => 'Home', 'route' => 'home', 'active' => false];
 @endphp
 

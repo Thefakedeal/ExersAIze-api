@@ -2,6 +2,7 @@
 
 use App\Models\Exercise;
 use App\Models\Routine;
+use App\Models\User;
 
 test('routine factory produces valid values', function () {
     $routine = Routine::factory()->create();
@@ -77,4 +78,60 @@ test('syncing exercise ids stops duplicate pivot rows', function () {
     $routine->exercises()->sync([$exercise->id, $exercise->id]);
 
     $this->assertDatabaseCount('exercise_routine', 1);
+});
+
+test('system and custom routines are identified by their owner', function () {
+    $system = Routine::factory()->create();
+    $custom = Routine::factory()->custom(User::factory()->create())->create();
+
+    expect($system->isSystem())->toBeTrue()
+        ->and($system->isCustom())->toBeFalse()
+        ->and($custom->isSystem())->toBeFalse()
+        ->and($custom->isCustom())->toBeTrue();
+});
+
+test('the system scope returns only system routines', function () {
+    $system = Routine::factory()->create();
+    Routine::factory()->custom(User::factory()->create())->create();
+
+    expect(Routine::query()->system()->sole()->is($system))->toBeTrue();
+});
+
+test('the owned by scope returns only the given users custom routines', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $owned = Routine::factory()->custom($user)->create();
+    Routine::factory()->custom($otherUser)->create();
+    Routine::factory()->create();
+
+    expect(Routine::query()->ownedBy($user)->sole()->is($owned))->toBeTrue();
+});
+
+test('every routine receives a unique uuid used for route binding', function () {
+    $first = Routine::factory()->create();
+    $second = Routine::factory()->create();
+
+    expect($first->uuid)->toBeUuid()
+        ->and($second->uuid)->toBeUuid()
+        ->and($first->uuid)->not->toBe($second->uuid)
+        ->and($first->getRouteKeyName())->toBe('uuid');
+});
+
+test('a custom routine belongs to its owner and is returned by the user relation', function () {
+    $user = User::factory()->create();
+    $routine = Routine::factory()->custom($user)->create();
+
+    expect($routine->user->is($user))->toBeTrue()
+        ->and($user->routines()->sole()->is($routine))->toBeTrue();
+});
+
+test('deleting a user cascades to their custom routines only', function () {
+    $user = User::factory()->create();
+    $custom = Routine::factory()->custom($user)->create();
+    $system = Routine::factory()->create();
+
+    $user->delete();
+
+    $this->assertModelMissing($custom);
+    $this->assertModelExists($system);
 });

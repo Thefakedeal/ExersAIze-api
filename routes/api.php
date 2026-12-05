@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CustomExerciseApiController;
+use App\Http\Controllers\CustomRoutineApiController;
 use App\Http\Controllers\ExerciseApiController;
 use App\Http\Controllers\RoutineApiController;
 use Illuminate\Http\Request;
@@ -24,6 +25,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/custom-exercises/{exercise}', [CustomExerciseApiController::class, 'show'])->name('api.custom-exercises.show');
     Route::put('/custom-exercises/{exercise}', [CustomExerciseApiController::class, 'update'])->name('api.custom-exercises.update');
     Route::delete('/custom-exercises/{exercise}', [CustomExerciseApiController::class, 'destroy'])->name('api.custom-exercises.destroy');
+
+    Route::get('/custom-routines', [CustomRoutineApiController::class, 'index'])->name('api.custom-routines.index');
+    Route::post('/custom-routines', [CustomRoutineApiController::class, 'store'])->name('api.custom-routines.store');
+    Route::get('/custom-routines/{routine}', [CustomRoutineApiController::class, 'show'])->name('api.custom-routines.show');
+    Route::put('/custom-routines/{routine}', [CustomRoutineApiController::class, 'update'])->name('api.custom-routines.update');
+    Route::delete('/custom-routines/{routine}', [CustomRoutineApiController::class, 'destroy'])->name('api.custom-routines.destroy');
 
     Route::get('/user', fn (Request $request) => $request->user())->name('api.user');
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');

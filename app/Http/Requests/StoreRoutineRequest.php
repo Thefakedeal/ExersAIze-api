@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -23,8 +24,16 @@ class StoreRoutineRequest extends FormRequest
      */
     public function rules(): array
     {
+        /** @var User $user */
+        $user = $this->user();
+
         return [
-            'name' => ['required', 'string', 'max:255', Rule::unique('routines', 'name')],
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('routines', 'name')->where('user_id', $user->id),
+            ],
             'description' => ['nullable', 'string'],
             'exercises' => [
                 'array',
@@ -34,7 +43,13 @@ class StoreRoutineRequest extends FormRequest
                     }
                 },
             ],
-            'exercises.*' => ['integer', 'exists:exercises,id'],
+            'exercises.*' => [
+                'integer',
+                Rule::exists('exercises', 'id')->where(function ($query) use ($user): void {
+                    $query->whereNull('user_id')
+                        ->orWhere('user_id', $user->id);
+                }),
+            ],
         ];
     }
 }

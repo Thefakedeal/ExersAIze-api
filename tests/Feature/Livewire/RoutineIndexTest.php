@@ -46,6 +46,18 @@ test('admins can delete routines with confirmation', function () {
     $this->assertModelMissing($routine);
 });
 
+test('staff cannot delete a custom routine through the system routine index', function () {
+    $admin = adminUser();
+    $routine = Routine::factory()->custom(User::factory()->create())->create();
+
+    Livewire::actingAs($admin)
+        ->test('routines.routine-index')
+        ->call('delete', $routine->id)
+        ->assertNotFound();
+
+    $this->assertModelExists($routine);
+});
+
 test('deleting a routine requires the delete permission', function () {
     $moderator = moderatorUser();
     $routine = Routine::factory()->create();

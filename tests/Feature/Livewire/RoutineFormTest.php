@@ -231,6 +231,53 @@ test('removing an exercise preserves the order of the remaining exercises', func
     ]);
 });
 
+test('the staff exercise picker hides custom exercises', function () {
+    $admin = adminUser();
+    Exercise::factory()->create(['name' => 'System Exercise']);
+    Exercise::factory()->custom(User::factory()->create())->create(['name' => 'Custom Exercise']);
+
+    Livewire::actingAs($admin)
+        ->test('routines.routine-form')
+        ->assertSee('System Exercise')
+        ->assertDontSee('Custom Exercise');
+});
+
+test('staff cannot add a custom exercise to a system routine', function () {
+    $admin = adminUser();
+    $exercise = Exercise::factory()->custom(User::factory()->create())->create();
+
+    Livewire::actingAs($admin)
+        ->test('routines.routine-form')
+        ->set('name', 'Invalid System Routine')
+        ->set('selectedExercises', [$exercise->id])
+        ->call('save')
+        ->assertHasErrors(['selectedExercises.0']);
+
+    $this->assertDatabaseCount('routines', 0);
+});
+
+test('a custom routine name does not block the same system routine name', function () {
+    $admin = adminUser();
+    Routine::factory()->custom(User::factory()->create())->create(['name' => 'Shared Name']);
+
+    Livewire::actingAs($admin)
+        ->test('routines.routine-form')
+        ->set('name', 'Shared Name')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $this->assertDatabaseHas('routines', ['name' => 'Shared Name', 'user_id' => null]);
+});
+
+test('editing a custom routine through the staff form returns 404', function () {
+    $admin = adminUser();
+    $routine = Routine::factory()->custom(User::factory()->create())->create();
+
+    Livewire::actingAs($admin)
+        ->test('routines.routine-form', ['routine' => $routine])
+        ->assertNotFound();
+});
+
 test('duplicate names are rejected', function () {
     $admin = adminUser();
     Routine::factory()->create(['name' => 'Full Body']);

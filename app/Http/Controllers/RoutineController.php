@@ -28,6 +28,8 @@ class RoutineController extends Controller
      */
     public function show(Routine $routine): View
     {
+        abort_unless($routine->isSystem(), 404);
+
         return view('routines.show', ['routine' => $routine->load('exercises')]);
     }
 
@@ -36,6 +38,8 @@ class RoutineController extends Controller
      */
     public function edit(Routine $routine): View
     {
+        abort_unless($routine->isSystem(), 404);
+
         return view('routines.edit', ['routine' => $routine]);
     }
 }
