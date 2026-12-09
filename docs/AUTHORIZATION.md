@@ -82,6 +82,10 @@ Controllers and Livewire components return `404 Not Found` for a system routine 
 
 The superuser `Gate::before` bypass applies to direct `RoutinePolicy` checks. HTTP endpoints and Livewire actions still apply their explicit owner scope first, so staff accounts, including superusers, do not browse or mutate other users' custom routines through these channels.
 
+## Exercise liking
+
+Exercise likes are personal preferences rather than staff-managed content. The reusable Livewire like button requires an authenticated user and returns `403 Forbidden` for guests. It does not require an `exercises.*` or `routines.*` permission. The public system routine API remains readable without authentication and does not expose like mutations.
+
 ## Assigning roles and permissions
 
 ```php

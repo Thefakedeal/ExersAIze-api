@@ -24,6 +24,7 @@ class RoutineResource extends JsonResource
             'is_custom' => $this->isCustom(),
             'name' => $this->name,
             'description' => $this->description,
+            'exercise_count' => $this->whenCounted('exercises'),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
             'exercises' => ExerciseResource::collection($this->whenLoaded('exercises')),

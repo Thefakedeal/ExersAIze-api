@@ -22,6 +22,7 @@ new class extends Component
     {
         return Routine::query()
             ->system()
+            ->withCount('exercises')
             ->when($this->search, function ($query): void {
                 $query->where('name', 'like', '%'.Str::lower($this->search).'%');
             })
@@ -89,6 +90,7 @@ new class extends Component
                     <tr>
                         <th class="px-5 py-3 font-medium">Name</th>
                         <th class="px-5 py-3 font-medium">Description</th>
+                        <th class="px-5 py-3 font-medium">Exercises</th>
                         <th class="px-5 py-3 text-right font-medium">Actions</th>
                     </tr>
                 </thead>
@@ -99,6 +101,7 @@ new class extends Component
                             <td class="px-5 py-3.5 text-muted dark:text-[#a3a69d]">
                                 {{ $routine->description ?: 'No description provided.' }}
                             </td>
+                            <td class="px-5 py-3.5 text-muted dark:text-[#a3a69d]">{{ $routine->exercises_count }}</td>
                             <td class="px-5 py-3.5 text-right">
                                 <div class="flex items-center justify-end gap-2">
                                     @can('routines.view')
@@ -134,7 +137,7 @@ new class extends Component
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="3" class="px-5 py-8 text-center text-sm text-muted dark:text-[#a3a69d]">
+                            <td colspan="4" class="px-5 py-8 text-center text-sm text-muted dark:text-[#a3a69d]">
                                 No routines found.
                             </td>
                         </tr>

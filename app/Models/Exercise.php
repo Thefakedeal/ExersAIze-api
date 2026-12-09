@@ -114,6 +114,16 @@ class Exercise extends Model
     }
 
     /**
+     * Get the users who liked the exercise.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function likers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'exercise_likes');
+    }
+
+    /**
      * Get the routines that contain the exercise.
      *
      * @return BelongsToMany<Routine, $this>

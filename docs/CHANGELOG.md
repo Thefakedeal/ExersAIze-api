@@ -25,6 +25,8 @@ Notable project changes are recorded here. This document follows the Keep a Chan
 - Added the Routine Management feature: a `Routine` model with a unique name and optional description, an `exercise_routine` many-to-many pivot with cascading foreign keys and a unique composite index, a factory, a seeder, and the `routines.view`, `routines.create`, `routines.update`, and `routines.delete` permissions.
 - Added public read-only routine API endpoints: paginated `GET /api/routines` and `GET /api/routines/{routine}` with linked exercises, using `RoutineResource`. Routine create, update, and delete are not available through the API.
 - Added a Livewire 4 routine dashboard CRUD with a searchable, paginated index, delete confirmation, and a shared create/edit form with a paginated, searchable exercise picker and removable selections that sync exercises, gated by the routine permissions.
+- Added user-specific exercise likes through an `exercise_likes` pivot, `Exercise::likers()` and `User::likedExercises()` relations, and a reusable Livewire like button in the routine exercise picker.
+- Added eager-loaded exercise counts to public routine list/detail responses and the staff routine index.
 - Added drag-and-drop exercise ordering for routines, persisted in a `position` pivot column and returned in the saved order by the API, detail page, and edit form.
 - Added feature tests for the routine API, Livewire index and form, web access control, model relationships, and the permission seeder.
 - Added the Exercise Management feature: a reusable exercise catalog with `ExerciseType`, `ExerciseCategory`, and `ExerciseTrackOption` enums; `Exercise` model; migration; factory; seeder; and granular permissions.

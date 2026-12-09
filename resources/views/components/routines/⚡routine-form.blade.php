@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\ExerciseCategory;
 use App\Models\Exercise;
 use App\Models\Routine;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -47,6 +49,10 @@ new class extends Component
     {
         return Exercise::query()
             ->system()
+            ->withCount('likers')
+            ->withExists([
+                'likers as liked_by_current_user' => fn ($query) => $query->where('users.id', auth()->id()),
+            ])
             ->when($this->search, function ($query): void {
                 $query->where('name', 'like', '%'.Str::lower($this->search).'%');
             })
@@ -172,13 +178,15 @@ new class extends Component
             'description' => $validated['description'] ?: null,
         ];
 
-        if ($this->routine instanceof Routine) {
-            $this->routine->update($attributes);
-        } else {
-            $this->routine = Routine::query()->create($attributes);
-        }
+        DB::transaction(function () use ($attributes, $validated): void {
+            if ($this->routine instanceof Routine) {
+                $this->routine->update($attributes);
+            } else {
+                $this->routine = Routine::query()->create($attributes);
+            }
 
-        $this->routine->syncExercises($validated['selectedExercises'] ?? []);
+            $this->routine->syncExercises($validated['selectedExercises'] ?? []);
+        });
 
         $this->redirectRoute('routines.index', navigate: true);
     }
@@ -242,18 +250,39 @@ new class extends Component
             @else
                 <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     @foreach ($this->exercises as $exercise)
-                        <label
+                        <div
                             wire:key="exercise-option-{{ $exercise->id }}"
-                            class="flex items-start gap-2.5 rounded-lg border border-line bg-white px-3 py-2.5 dark:border-[#2a312b] dark:bg-[#101411]"
+                            class="flex items-start justify-between gap-3 rounded-lg border border-line bg-white px-3 py-2.5 dark:border-[#2a312b] dark:bg-[#101411]"
                         >
-                            <input
-                                wire:model.live="selectedExercises"
-                                type="checkbox"
-                                value="{{ $exercise->id }}"
-                                class="mt-0.5 h-4 w-4 rounded border-field bg-white accent-pine focus:ring-2 focus:ring-pine/25 dark:border-[#606b61] dark:bg-[#171b18]"
-                            >
-                            <span class="text-sm text-ink dark:text-[#f0f1ec]">{{ $exercise->name }}</span>
-                        </label>
+                            <label class="flex min-w-0 items-start gap-2.5">
+                                <input
+                                    wire:model.live="selectedExercises"
+                                    type="checkbox"
+                                    value="{{ $exercise->id }}"
+                                    class="mt-0.5 h-4 w-4 rounded border-field bg-white accent-pine focus:ring-2 focus:ring-pine/25 dark:border-[#606b61] dark:bg-[#171b18]"
+                                >
+                                <span class="min-w-0">
+                                    <span class="block text-sm text-ink dark:text-[#f0f1ec]">{{ $exercise->name }}</span>
+                                    <span class="mt-1 flex flex-wrap gap-1">
+                                        <span class="inline-flex items-center rounded-full border border-line px-1.5 py-0.5 text-[11px] text-muted dark:border-[#2a312b] dark:text-[#a3a69d]">
+                                            {{ $exercise->exercise_type->label() }}
+                                        </span>
+                                        @foreach ($exercise->categories as $category)
+                                            <span class="inline-flex items-center rounded-full bg-pine/10 px-1.5 py-0.5 text-[11px] text-pine dark:bg-white/10 dark:text-[#9bc5b0]">
+                                                {{ ExerciseCategory::tryFrom($category)?->label() ?? $category }}
+                                            </span>
+                                        @endforeach
+                                    </span>
+                                </span>
+                            </label>
+
+                            <livewire:exercises.exercise-like-button
+                                :exercise-id="$exercise->id"
+                                :liked="(bool) $exercise->liked_by_current_user"
+                                :like-count="$exercise->likers_count"
+                                wire:key="exercise-like-{{ $exercise->id }}"
+                            />
+                        </div>
                     @endforeach
                 </div>
 

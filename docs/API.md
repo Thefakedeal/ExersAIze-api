@@ -421,7 +421,7 @@ Deletes one of the authenticated user's custom exercises.
 
 Routines are either system content or user-owned custom content. Public routine endpoints expose system routines only and remain read-only. Custom routine endpoints provide authenticated CRUD for the requester's own records.
 
-Routine member routes use `uuid`. Routine resources include `uuid` and `is_custom`, retain the existing numeric `id` field for compatibility, and never expose `user_id`. A routine can contain zero or more exercises in a saved order. Detail and custom write responses include the ordered `exercises` list; list responses omit it.
+Routine member routes use `uuid`. Routine resources include `uuid` and `is_custom`, retain the existing numeric `id` field for compatibility, and never expose `user_id`. A routine can contain zero or more exercises in a saved order. Public system routine list and detail responses include `exercise_count`. Detail and custom write responses include the ordered `exercises` list; list responses omit it.
 
 ### Routine resource
 
@@ -432,6 +432,7 @@ Routine member routes use `uuid`. Routine resources include `uuid` and `is_custo
   "is_custom": false,
   "name": "Full Body",
   "description": "A balanced routine.",
+  "exercise_count": 3,
   "created_at": "2026-12-02T10:00:00.000000Z",
   "updated_at": "2026-12-02T10:00:00.000000Z"
 }
@@ -441,7 +442,7 @@ Routine member routes use `uuid`. Routine resources include `uuid` and `is_custo
 
 `GET /api/routines`
 
-Returns system routines only, paginated and ordered by name. Custom routines are excluded. No authentication or permission is required.
+Returns system routines only, ordered by name and paginated at 15 routines per page. Custom routines are excluded. No authentication or permission is required. Each item includes `exercise_count` but omits the full `exercises` payload.
 
 #### Success response
 
@@ -456,6 +457,7 @@ Returns system routines only, paginated and ordered by name. Custom routines are
       "is_custom": false,
       "name": "Full Body",
       "description": "A balanced routine.",
+      "exercise_count": 3,
       "created_at": "2026-12-02T10:00:00.000000Z",
       "updated_at": "2026-12-02T10:00:00.000000Z"
     }
@@ -483,7 +485,7 @@ Returns system routines only, paginated and ordered by name. Custom routines are
 
 Returns one system routine and its ordered exercises. No authentication or permission is required.
 
-- `200 OK` returns the routine resource with `exercises`.
+- `200 OK` returns the routine resource with `exercise_count` and ordered `exercises`.
 - `404 Not Found` is returned when the UUID does not exist or belongs to a custom routine.
 - The endpoint remains read-only; no system routine write routes are exposed. Staff manage system routines through the permission-protected web UI.
 

@@ -16,8 +16,9 @@ class RoutineApiController extends Controller
     {
         $routines = Routine::query()
             ->system()
+            ->withCount('exercises')
             ->orderBy('name')
-            ->paginate();
+            ->paginate(15);
 
         return RoutineResource::collection($routines)->response();
     }
@@ -29,6 +30,6 @@ class RoutineApiController extends Controller
     {
         abort_unless($routine->isSystem(), Response::HTTP_NOT_FOUND);
 
-        return new RoutineResource($routine->load('exercises'));
+        return new RoutineResource($routine->load('exercises')->loadCount('exercises'));
     }
 }
