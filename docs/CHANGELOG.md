@@ -4,6 +4,10 @@ Notable project changes are recorded here. This document follows the Keep a Chan
 
 ## [Unreleased]
 
+### Added
+
+- Added a short mobile-app authentication guide covering the register/login/logout flow, token storage, and the client request pattern.
+
 ### Changed
 
 - Split routines into system records (`user_id` is `NULL`) and user-owned custom records. Staff routine screens and public routine API reads now include system records only, and staff routine forms accept system exercises only.
