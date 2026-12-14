@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\CustomExerciseController;
 use App\Http\Controllers\CustomRoutineController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExerciseController;
@@ -45,13 +44,6 @@ Route::middleware(['auth', 'permission_redirect:exercises.view'])->group(functio
 
 Route::middleware(['auth', 'permission_redirect:exercises.update'])->group(function () {
     Route::get('/exercises/{exercise}/edit', [ExerciseController::class, 'edit'])->name('exercises.edit');
-});
-
-Route::middleware('auth')->group(function () {
-    Route::get('/custom-exercises', [CustomExerciseController::class, 'index'])->name('custom-exercises.index');
-    Route::get('/custom-exercises/create', [CustomExerciseController::class, 'create'])->name('custom-exercises.create');
-    Route::get('/custom-exercises/{exercise}', [CustomExerciseController::class, 'show'])->name('custom-exercises.show');
-    Route::get('/custom-exercises/{exercise}/edit', [CustomExerciseController::class, 'edit'])->name('custom-exercises.edit');
 });
 
 Route::middleware('auth')->group(function () {

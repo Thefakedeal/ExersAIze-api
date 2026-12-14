@@ -44,11 +44,12 @@ The feature includes:
 - `user()` belongs-to relation.
 - `likers(): BelongsToMany` through `exercise_likes`.
 - `routines(): BelongsToMany`.
-- Existing casts for `exercise_type`, `categories`, and `track_options`.
+- Existing casts for `exercise_type`, `category`, `track_options`, `primary_muscle`, and `secondary_muscles`.
+- `equipment(): BelongsToMany` through `equipment_exercise`, plus `syncEquipment()`.
 
-`Exercise` is fillable for `name`, `description`, `exercise_type`, `categories`, `track_options`, and `user_id`.
+`Exercise` is fillable for `name`, `description`, `exercise_type`, `category`, `track_options`, `primary_muscle`, `secondary_muscles`, and `user_id`.
 
-The `exercises` table has `id`, `uuid`, nullable `user_id`, `name`, `description`, `exercise_type`, JSON `categories`, JSON `track_options`, and timestamps. Name uniqueness is scoped per owner through `(user_id, name)`; system exercise name uniqueness is enforced in the admin form only.
+The `exercises` table has `id`, `uuid`, nullable `user_id`, `name`, `description`, `exercise_type`, `category`, JSON `track_options`, `primary_muscle`, JSON `secondary_muscles`, and timestamps. Name uniqueness is scoped per owner through `(user_id, name)`; system exercise name uniqueness is enforced in the admin form only. The related `equipment` and `equipment_exercise` tables provide the equipment many-to-many.
 
 `App\Models\User` has:
 
@@ -61,11 +62,10 @@ The `exercises` table has `id`, `uuid`, nullable `user_id`, `name`, `description
 
 - `GET /api/exercises` returns system exercises only, ordered by name.
 - `GET /api/exercises/{uuid}` returns a system exercise; custom exercises return `404`.
-- `ExerciseResource` exposes `uuid` and `is_custom` and does not expose `user_id`.
-- Authenticated custom exercise CRUD exists at `/api/custom-exercises`.
+- `ExerciseResource` exposes `uuid`, `is_custom`, the category/muscle/equipment fields, and does not expose `user_id`.
+- Authenticated custom exercise CRUD exists at `/api/custom-exercises` (API-only; the custom exercise web UI was removed).
 - Staff exercise pages remain at `/exercises` with `exercises.*` permissions.
-- Authenticated users manage custom exercises at `/custom-exercises`.
-- Livewire components: `⚡exercise-index`, `⚡exercise-form`, `⚡custom-exercise-index`, `⚡custom-exercise-form`, and the shared `⚡exercise-like-button`.
+- Livewire components: `⚡exercise-index`, `⚡exercise-form`, and the shared `⚡exercise-like-button`.
 
 ### 2.3 Reusable patterns
 
@@ -258,9 +258,15 @@ The only ambiguity is whether the task expects write operations on `/api/routine
       "is_custom": false,
       "name": "Bench Press",
       "description": "Barbell horizontal press on a flat bench.",
-      "exercise_type": "strength",
-      "categories": ["chest", "triceps"],
+      "exercise_type": "weighted",
+      "category": "strength",
       "track_options": ["reps"],
+      "primary_muscle": "chest",
+      "secondary_muscles": ["triceps", "shoulders"],
+      "equipment": [
+        { "id": 2, "name": "Barbell" },
+        { "id": 8, "name": "Bench" }
+      ],
       "created_at": "2026-11-29T10:00:00.000000Z",
       "updated_at": "2026-11-29T10:00:00.000000Z"
     }
@@ -355,10 +361,11 @@ Both forms:
 The dashboard layout currently includes:
 
 - `Exercises` when `exercises.view` is granted.
-- `My Exercises` for every authenticated user.
 - `Routines` when `routines.view` is granted.
 - `My Routines` for every authenticated user.
 - `Home`.
+
+(The former `My Exercises` item was removed with the custom exercise web UI.)
 
 ## 9. Exercise Selection and Liking
 

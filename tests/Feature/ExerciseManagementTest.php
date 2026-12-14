@@ -103,8 +103,7 @@ test('the dashboard navigation hides exercises for users without view permission
     $this->actingAs($user)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertDontSee(route('exercises.index'))
-        ->assertSee('My Exercises');
+        ->assertDontSee(route('exercises.index'));
 });
 
 test('staff exercise detail and edit pages return 404 for custom exercises', function () {

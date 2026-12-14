@@ -10,6 +10,11 @@ Notable project changes are recorded here. This document follows the Keep a Chan
 
 ### Changed
 
+- Reworked the exercise vocabulary: `exercise_type` is now `bodyweight`, `weighted`, or `assisted` (replacing `strength`/`bodyweight`), and `category` is a single `cardio`/`stretching`/`strength` value (replacing the multi-select body-part `categories` array). Existing data was migrated.
+- Added a simplified `Muscle` enum (chest, back, traps, shoulders, biceps, triceps, forearms, abs, obliques, lower back, glutes, quads, hamstrings, calves, adductors, abductors) driving a required `primary_muscle` and optional `secondary_muscles` on exercises.
+- Added an `Equipment` model with a seeded catalog (dumbbells, barbell, cable machine, exercise bands, etc.) and a many-to-many `equipment_exercise` relationship; exercise resources now include an `equipment` array.
+- Removed the custom exercise web UI. Custom exercises are now managed only through the authenticated `/api/custom-exercises` endpoints; the `CustomExerciseController`, `/custom-exercises` web routes, Livewire custom-exercise components, and the "My Exercises" navigation item were removed.
+
 - Split routines into system records (`user_id` is `NULL`) and user-owned custom records. Staff routine screens and public routine API reads now include system records only, and staff routine forms accept system exercises only.
 - Added unique UUIDs to routines and switched routine route-model binding and member API identifiers from sequential IDs to UUIDs. Routine resources now include `uuid` and `is_custom` without exposing `user_id`.
 - Changed routine name uniqueness from global to per-owner for custom routines; staff validation still enforces unique system routine names.

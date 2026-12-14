@@ -6,7 +6,7 @@ Completed
 
 ## Overview
 
-Introduce a reusable, content-managed `Exercise` catalog with typed vocabulary — exercise type (`strength` / `bodyweight`), targeted body-part categories, and trackable metrics — exposed read-only over a public Sanctum API and managed through a Livewire 4 dashboard with granular, permission-gated CRUD.
+Introduce a reusable, content-managed `Exercise` catalog with typed vocabulary — exercise type (`bodyweight` / `weighted` / `assisted`), a single category (`cardio` / `stretching` / `strength`), primary and secondary muscles, a many-to-many equipment catalog, and trackable metrics — exposed read-only over a public Sanctum API and managed through a Livewire 4 dashboard with granular, permission-gated CRUD.
 
 ## Motivation
 
@@ -14,8 +14,8 @@ The application has no exercise-domain feature yet: `app/Models` contains only `
 
 ## Objectives
 
-- Persist exercises with a name, optional description, exercise type, body-part categories, and tracking options.
-- Enforce the supported vocabularies (type, categories, tracking options) as the single source of truth.
+- Persist exercises with a name, optional description, exercise type, a single category, primary and secondary muscles, attached equipment, and tracking options.
+- Enforce the supported vocabularies (type, category, muscles, tracking options) and the equipment catalog as the single source of truth.
 - Provide full CRUD for authorized dashboard users through Livewire 4.
 - Provide public, read-only API endpoints for mobile/API consumers.
 - Keep the exercise model reusable by future workout, session, and tracking features.
@@ -25,27 +25,29 @@ The application has no exercise-domain feature yet: `app/Models` contains only `
 
 ### Functional
 
-- `Exercise` model with `name` (required, unique), `description` (optional), `exercise_type` (`strength` | `bodyweight`), `categories` (JSON array), and `track_options` (JSON array).
-- Supported categories: `chest`, `upper_back`, `lats`, `delts`, `traps`, `lower_back`, `spinal_erector`, `biceps`, `forearms`, `triceps`, `glutes`, `quads`, `hamstrings`, `calves`, `adductors`, `abs`, `cardio`.
+- `Exercise` model with `name` (required, unique), `description` (optional), `exercise_type` (`bodyweight` | `weighted` | `assisted`), `category` (single value), `primary_muscle` (required), `secondary_muscles` (JSON array, may be empty), `track_options` (JSON array), and a many-to-many `equipment` relation.
+- Supported categories: `cardio`, `stretching`, `strength`.
+- Supported muscles: `chest`, `back`, `traps`, `shoulders`, `biceps`, `triceps`, `forearms`, `abs`, `obliques`, `lower_back`, `glutes`, `quads`, `hamstrings`, `calves`, `adductors`, `abductors`.
 - Supported tracking options: `reps`, `time`, `distance`.
-- `categories` and `track_options` support multiple selections and require at least one value.
-- Web dashboard: index table with pagination, search by name, filter by exercise type, and view/edit/delete actions; create and edit forms with multi-select inputs, validation, and helpful errors; read-only show page; delete confirmation.
+- `track_options` requires at least one value; `secondary_muscles` and `equipment` may be empty. Duplicate values within each array are rejected.
+- Equipment is its own `equipment` table with a seeded catalog (dumbbells, barbell, cable machine, exercise bands, kettlebell, medicine ball, pull-up bar, bench, squat rack, machine) and an `equipment_exercise` pivot.
+- Web dashboard: index table with pagination, search by name, filter by exercise type, and view/edit/delete actions; create and edit forms with a category select, muscle selects, equipment checkboxes, validation, and helpful errors; read-only show page; delete confirmation. Custom exercises have no web UI.
 - API: `GET /api/exercises` (full list) and `GET /api/exercises/{exercise}` (detail), publicly accessible and read-only (no create/update/delete endpoints).
 
 ### Non-functional
 
-- Validation rejects invalid types, unknown categories/options, empty arrays, duplicate values within arrays, and duplicate names.
-- Categories and tracking options are stored and returned as arrays via model casts.
+- Validation rejects invalid types/categories/muscles/options, unknown equipment IDs, empty `track_options`, duplicate values within arrays, and duplicate names.
+- Category and tracking options are stored as strings/arrays via model casts; `primary_muscle` is enum-cast and `secondary_muscles` is an array cast.
 - Authorization is granular and enforced on the backend; frontend visibility only mirrors it.
 - Reuse existing enums, permission middleware, API resource patterns, and Tailwind theme tokens; no new dependencies or unrelated refactoring.
 
 ## Expected Behaviour
 
 - `GET /exercises` renders the index inside the dashboard layout; only users with `exercises.view` reach it.
-- The index lists exercises in a table with name, type, categories, and tracking options; supports search, type filtering, and pagination.
+- The index lists exercises in a table with name, type, category, and tracking options; supports search, type filtering, and pagination.
 - Create, edit, and delete actions appear only for users with the corresponding permission (`exercises.create`, `exercises.update`, `exercises.delete`).
-- Create and edit share one Livewire form; edit prepopulates the current values.
-- Submitting invalid data (duplicate name, invalid type/category/option, empty or duplicated arrays) re-renders the form with field-level errors.
+- Create and edit share one Livewire form; edit prepopulates the current values, including the selected category, muscles, and equipment.
+- Submitting invalid data (duplicate name, invalid type/category/muscle/option/equipment, empty `track_options`, or duplicated array values) re-renders the form with field-level errors.
 - Delete asks for confirmation before removing the record.
 - `GET /api/exercises` and `GET /api/exercises/{exercise}` are public and return data without a bearer token; the API remains read-only.
 - The API list returns every exercise in a single `data` array; the detail returns a single resource; missing records return `404`.
@@ -71,16 +73,16 @@ The application has no exercise-domain feature yet: `app/Models` contains only `
 
 ## Implementation Plan
 
-1. Add the exercise vocabulary enums: `ExerciseType`, `ExerciseCategory`, `ExerciseTrackOption`, each a backed string enum with a `label()` method (`Str::headline`).
-2. Create the `exercises` migration: `id`, `name` (unique), `description` (nullable text), `exercise_type` (string, indexed), `categories` (json), `track_options` (json), timestamps.
-3. Create the `Exercise` model with `#[Fillable(...)]` and casts (`exercise_type` to enum, `categories`/`track_options` to array).
-4. Add `ExerciseFactory` and an `ExerciseSeeder` wired into `DatabaseSeeder`.
-5. Create `ExerciseResource` for the API.
+1. Add the exercise vocabulary enums: `ExerciseType`, `ExerciseCategory`, `ExerciseTrackOption`, and `Muscle`, each a backed string enum with a `label()` method (`Str::headline`).
+2. Create the `exercises` migration: `id`, `name`, `description` (nullable text), `exercise_type` (string, indexed), `category` (string), `track_options` (json), `primary_muscle` (string), `secondary_muscles` (json, nullable), `uuid`, nullable `user_id`, timestamps.
+3. Create the `Exercise` model with `#[Fillable(...)]` and casts (`exercise_type`/`category`/`primary_muscle` to enums, `track_options`/`secondary_muscles` to array), plus the `Equipment` model and `equipment_exercise` pivot for the many-to-many relation.
+4. Add `ExerciseFactory`, an `EquipmentFactory`, and `ExerciseSeeder`/`EquipmentSeeder` wired into `DatabaseSeeder`.
+5. Create `ExerciseResource` and `EquipmentResource` for the API.
 6. Create `ExerciseApiController` (`index`, `show`) and register the two read-only routes outside the `auth:sanctum` group so they are public; the index returns all exercises at once.
 7. Seed `exercises.view`, `exercises.create`, `exercises.update`, `exercises.delete` on the `web` guard: `admin` gets all four, `moderator` gets view + update, `superuser` is covered by the existing permission sync.
 8. Add `ExerciseController` (page rendering only) and named web routes gated per action with `permission_redirect`.
 9. Create the Livewire `Exercises/ExerciseIndex` SFC component (search, type filter, pagination, delete with confirmation, permission-gated actions).
-10. Create the Livewire `Exercises/ExerciseForm` SFC component (shared create/edit form with validation including unique name, enum checks, `min:1`, and duplicate-value rejection).
+10. Create the Livewire `Exercises/ExerciseForm` SFC component (shared create/edit form with validation including unique name, category enum check, required primary muscle, optional secondary muscles, equipment IDs, `min:1` on `track_options`, and duplicate-value rejection).
 11. Add the thin wrapper pages (`index`, `create`, `edit`), the plain-Blade `show` page, and the dashboard nav link.
 12. Add feature tests (API, Livewire index/form, web access control, model) and extend the seeder test.
 13. Update documentation (`docs/API.md`, `docs/AUTHORIZATION.md`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`, `README.md`, this record).
@@ -100,12 +102,19 @@ Proposed list response shape:
 {
   "data": [
     {
-      "id": 1,
+      "uuid": "018f2b5c-6a7f-7b12-9d6f-2f8a4e0c9c11",
+      "is_custom": false,
       "name": "Bench Press",
       "description": "Barbell horizontal press.",
-      "exercise_type": "strength",
-      "categories": ["chest", "triceps"],
+      "exercise_type": "weighted",
+      "category": "strength",
       "track_options": ["reps"],
+      "primary_muscle": "chest",
+      "secondary_muscles": ["triceps", "shoulders"],
+      "equipment": [
+        { "id": 2, "name": "Barbell" },
+        { "id": 8, "name": "Bench" }
+      ],
       "created_at": "2026-11-29T10:00:00.000000Z",
       "updated_at": "2026-11-29T10:00:00.000000Z"
     }
@@ -117,12 +126,14 @@ The detail endpoint returns a single resource object of the same shape as one `d
 
 ## Database Changes
 
-New `exercises` table (proposed): `id`, `name` (string, unique), `description` (text, nullable), `exercise_type` (string, indexed), `categories` (json), `track_options` (json), `created_at`, `updated_at`. Seeder additions: the four exercise permissions and their role assignments, plus optional sample exercise data.
+The `exercises` table: `id`, `name` (string, unique per owner), `description` (text, nullable), `exercise_type` (string, indexed), `category` (string), `track_options` (json), `primary_muscle` (string), `secondary_muscles` (json, nullable), `uuid`, `user_id` (nullable), `created_at`, `updated_at`. Supporting tables: `equipment` (`id`, unique `name`, timestamps) and `equipment_exercise` (`exercise_id`, `equipment_id`, unique composite index, timestamps). Seeder additions: the four exercise permissions and their role assignments, the equipment catalog, and sample exercise data with muscles and equipment.
 
 ## Technical Decisions
 
 - **Livewire 4 for the dashboard CRUD:** The user requested Livewire 4. The project has Livewire installed but no components, so the v4 defaults apply: single-file components (SFC) with the `⚡` filename prefix, created via `make:livewire`. Full-page components are embedded in thin Blade wrappers inside the existing `<x-dashboard.layout>` rather than `Route::livewire()` with the default `component_layout` (which points at a non-existent `layouts::app`).
-- **Backed enums as the vocabulary source of truth:** `ExerciseType`, `ExerciseCategory`, and `ExerciseTrackOption` mirror the existing `RoleName` enum and drive validation (`Rule::enum`), model casts, and form option rendering, so the supported values live in one place.
+- **Backed enums as the vocabulary source of truth:** `ExerciseType`, `ExerciseCategory`, `ExerciseTrackOption`, and `Muscle` mirror the existing `RoleName` enum and drive validation (`Rule::enum`), model casts, and form option rendering, so the supported values live in one place.
+- **Single category, separate muscles:** A category (`cardio`/`stretching`/`strength`) classifies the exercise's training mode, while `primary_muscle` and `secondary_muscles` describe the muscles worked. They are deliberately separate vocabularies instead of overloading one list, and the old body-part `categories` array was migrated to the new `category` column plus muscle fields.
+- **Equipment as a related table:** Equipment is modeled as `Equipment` with a many-to-many `equipment_exercise` pivot rather than a JSON column, so the catalog is normalized, seeded, and reusable by future features. Exercise resources include only loaded equipment, and writes sync the pivot.
 - **Granular permissions:** `exercises.view`, `exercises.create`, `exercises.update`, `exercises.delete` — matching the granular naming already hinted at in `docs/AUTHORIZATION.md` — so future consumers can grant view-only access distinct from management.
 - **Role mapping:** `superuser` gets everything (via the existing `syncPermissions` and gate bypass), `admin` gets full CRUD, `moderator` gets view + edit.
 - **Authorization enforced twice:** page routes use `permission_redirect`, and Livewire action methods (`save`, `delete`) call `$this->authorize(...)` so a component cannot be driven past its page's permission and the superuser bypass always applies.
@@ -132,13 +143,14 @@ New `exercises` table (proposed): `id`, `name` (string, unique), `description` (
 
 ## Implementation Summary
 
-- Added `App\Enums\ExerciseType`, `App\Enums\ExerciseCategory`, and `App\Enums\ExerciseTrackOption` as backed string enums with `label()` methods.
-- Added the `exercises` migration (`name` unique, indexed `exercise_type`, JSON `categories` and `track_options`) and the `App\Models\Exercise` model with enum/array casts.
-- Added `ExerciseFactory` and `ExerciseSeeder` with representative sample data, wired into `DatabaseSeeder`.
-- Added `ExerciseResource`; added `ExerciseApiController` with read-only `index` (returns all exercises) and `show` as public routes.
+- Added `App\Enums\ExerciseType` (`bodyweight`, `weighted`, `assisted`), `App\Enums\ExerciseCategory` (`cardio`, `stretching`, `strength`), `App\Enums\ExerciseTrackOption`, and `App\Enums\Muscle` as backed string enums with `label()` methods.
+- Added the `exercises` migration (`name`, indexed `exercise_type`, single `category`, `track_options`, `primary_muscle`, `secondary_muscles`, `uuid`, nullable `user_id`) and the `App\Models\Exercise` model with enum/array casts.
+- Added the `Equipment` model, `equipment` table, `equipment_exercise` pivot, `EquipmentSeeder`, and the `Exercise::equipment()` / `syncEquipment()` relation helpers.
+- Added `ExerciseFactory` and `ExerciseSeeder` with representative sample data (including muscles and equipment), wired into `DatabaseSeeder`.
+- Added `ExerciseResource` and `EquipmentResource`; added `ExerciseApiController` with read-only `index` (returns all system exercises with equipment) and `show` as public routes.
 - Updated `RolesAndPermissionsSeeder` to create `exercises.view`, `exercises.create`, `exercises.update`, and `exercises.delete`, granting full CRUD to `admin`, view + update to `moderator`, and syncing all permissions to `superuser`.
 - Added `ExerciseController` for page rendering and gated web routes using `permission_redirect`.
-- Created Livewire 4 SFC components `resources/views/components/exercises/⚡exercise-index.blade.php` (search, filter, pagination, delete) and `resources/views/components/exercises/⚡exercise-form.blade.php` (shared create/edit form).
+- Created Livewire 4 SFC components `resources/views/components/exercises/⚡exercise-index.blade.php` (search, filter, pagination, delete) and `resources/views/components/exercises/⚡exercise-form.blade.php` (shared create/edit form with category select, muscle selects, and equipment checkboxes).
 - Added thin Blade wrapper pages and a plain-Blade show view under `resources/views/exercises/`.
 - Added an "Exercises" nav item to the dashboard layout, gated by `exercises.view`, and included `@livewireStyles`/`@livewireScripts`.
 - Added feature/unit tests covering the API, Livewire components, web access control, model casts, and seeder behavior.

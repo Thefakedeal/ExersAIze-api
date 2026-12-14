@@ -10,7 +10,7 @@ The application uses [Spatie Laravel Permission](https://spatie.be/docs/laravel-
 - Superuser role: `superuser`
 - Dashboard permission: `dashboard`, assigned to `superuser`, `admin`, and `moderator` by `RolesAndPermissionsSeeder`
 - Exercise permissions: `exercises.view`, `exercises.create`, `exercises.update`, `exercises.delete`; these apply to system exercises, not custom exercise ownership
-- Custom exercise authorization: `ExercisePolicy` plus owner-scoped controllers and Livewire queries
+- Custom exercise authorization: `ExercisePolicy` plus owner-scoped API controller queries (the web UI was removed)
 - Routine permissions: `routines.view`, `routines.create`, `routines.update`, `routines.delete`; these apply to system routines, not custom routine ownership
 - Custom routine authorization: `RoutinePolicy` plus owner-scoped controllers, form requests, and Livewire queries
 
@@ -61,11 +61,11 @@ Custom exercises require authentication but no staff role or permission. `App\Po
 | System (`user_id` is `NULL`) | Allowed | Requires `exercises.update` | Requires `exercises.delete` |
 | Custom (`user_id` is set) | Owner only | Owner only | Owner only |
 
-The public system exercise API is available without a user and therefore does not invoke the policy. Staff exercise pages and actions retain their existing `exercises.*` middleware and policy checks. Custom exercise web and API routes use authentication only, then apply owner checks.
+The public system exercise API is available without a user and therefore does not invoke the policy. Staff exercise pages and actions retain their existing `exercises.*` middleware and policy checks. Custom exercise API routes use authentication only, then apply owner checks.
 
-Controllers and Livewire components constrain custom exercise lookup to the authenticated owner and return `404 Not Found` for a system exercise or another user's custom exercise. Update form requests repeat this check before validation so invalid input cannot reveal a hidden record through a `422` response. Client-supplied `user_id` values are never persisted.
+The `CustomExerciseApiController` constrains custom exercise lookup to the authenticated owner and returns `404 Not Found` for a system exercise or another user's custom exercise. Update form requests repeat this check before validation so invalid input cannot reveal a hidden record through a `422` response. Client-supplied `user_id` values are never persisted.
 
-The superuser `Gate::before` bypass applies to direct `ExercisePolicy` checks. HTTP endpoints and Livewire actions still apply their explicit owner scope first, so staff accounts, including superusers, do not browse or mutate other users' custom content through these channels.
+The superuser `Gate::before` bypass applies to direct `ExercisePolicy` checks. API endpoints still apply their explicit owner scope first, so staff accounts, including superusers, do not browse or mutate other users' custom content through these channels.
 
 ## Custom routine ownership
 
@@ -104,7 +104,7 @@ $user->syncRoles([RoleName::Admin, RoleName::Moderator]);
 
 Future roles such as `admin`, `moderator`, and `user` already have names in `App\Enums\RoleName`. Add a new enum case for any new role, then create it with the package.
 
-`Database\Seeders\RolesAndPermissionsSeeder` creates the `dashboard` permission on the `web` guard and grants it to the `superuser`, `admin`, and `moderator` roles. It also creates the `exercises.*` and `routines.*` permissions, granting full CRUD for both resources to `admin`, view + update for both to `moderator`, and syncing every existing permission to `superuser`. It is safe to run more than once. Run it with `php artisan db:seed`; `DatabaseSeeder` calls it and seeds a demo superuser, sample exercises, and sample routines.
+`Database\Seeders\RolesAndPermissionsSeeder` creates the `dashboard` permission on the `web` guard and grants it to the `superuser`, `admin`, and `moderator` roles. It also creates the `exercises.*` and `routines.*` permissions, granting full CRUD for both resources to `admin`, view + update for both to `moderator`, and syncing every existing permission to `superuser`. It is safe to run more than once. Run it with `php artisan db:seed`; `DatabaseSeeder` calls it and seeds the equipment catalog, a demo superuser, sample exercises, and sample routines.
 
 The public API registration endpoint does not assign a default role. A newly registered user has no roles or permissions until a role is assigned through application code or an administrative workflow.
 

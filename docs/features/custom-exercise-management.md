@@ -2,17 +2,21 @@
 
 ## Status
 
-Completed
+Completed — custom exercises are **API-only**. The original web dashboard pages were removed after delivery; see "Web UI Removal" below.
 
 ## Overview
 
 Add user-created custom exercises. Custom exercises exist beside system exercises.
 
-A system exercise has no owner. A system exercise is managed by staff through the existing dashboard.
+A system exercise has no owner. A system exercise is managed by staff through the existing `/exercises` dashboard.
 
-A custom exercise has one owner. A custom exercise is visible and manageable only by its owner.
+A custom exercise has one owner. A custom exercise is visible and manageable only by its owner, exclusively through the authenticated `/api/custom-exercises` endpoints.
 
 Both kinds use the same `exercises` table.
+
+## Web UI Removal
+
+Custom exercise web pages were intentionally removed. There is no `CustomExerciseController`, no `/custom-exercises` web routes, no custom-exercise Livewire components, and no "My Exercises" dashboard navigation item. Custom exercises are created, listed, updated, and deleted only through the authenticated API. Remaining feature documentation below that describes those web pages is retained as a historical record of the original delivery.
 
 ## Motivation
 
@@ -40,6 +44,7 @@ Users need to create their own exercises. A user must not be able to see or chan
 - The admin dashboard shows only system exercises.
 - Staff manage system exercises through the existing `/exercises` pages.
 - The public API exposes only system exercises.
+- Custom exercises are managed only through the authenticated API; the web UI was removed.
 
 ### Non-functional
 
@@ -48,9 +53,9 @@ Users need to create their own exercises. A user must not be able to see or chan
 - Return `404 Not Found` for a custom exercise the requester does not own.
 - Keep the existing permission model for system exercises.
 
-## Current Structure
+## Current Structure (historical baseline)
 
-These facts come from direct inspection of the repository.
+These facts come from direct inspection of the repository before this feature was first implemented. They are retained as historical context; the current structure is described in the Implementation Summary and the API documentation.
 
 - The `exercises` table has `id`, `name` (unique), `description`, `exercise_type`, `categories`, `track_options`, and timestamps. It has no `user_id`.
 - `App\Models\Exercise` is fillable with `name`, `description`, `exercise_type`, `categories`, `track_options`. It has a `routines()` relation. It has no owner.
@@ -275,20 +280,9 @@ Rules:
 
 ### Web routes
 
-Add these routes to `routes/web.php`. They use `auth` only. No permission is required.
+There are no custom exercise web routes. The original `/custom-exercises` page routes and `CustomExerciseController` were removed; custom exercises are API-only.
 
-```php
-Route::middleware('auth')->group(function () {
-    Route::get('/custom-exercises', [CustomExerciseController::class, 'index'])->name('custom-exercises.index');
-    Route::get('/custom-exercises/create', [CustomExerciseController::class, 'create'])->name('custom-exercises.create');
-    Route::get('/custom-exercises/{exercise}', [CustomExerciseController::class, 'show'])->name('custom-exercises.show');
-    Route::get('/custom-exercises/{exercise}/edit', [CustomExerciseController::class, 'edit'])->name('custom-exercises.edit');
-});
-```
-
-Register the `create` route before the `{exercise}` route.
-
-The existing `/exercises` routes do not change. They keep their `permission_redirect` middleware. They now show only system exercises because the index and detail are scoped to system content.
+The existing `/exercises` routes do not change. They keep their `permission_redirect` middleware. They show only system exercises because the index and detail are scoped to system content.
 
 ### API routes
 
@@ -364,18 +358,9 @@ abort_unless($exercise->isCustom() && $exercise->user_id === $request->user()->i
 
 This returns `404` for a system exercise or another user's custom exercise. The exercise resolves by UUID through `getRouteKeyName()`.
 
-### `CustomExerciseController` (new)
+### `CustomExerciseController` (removed)
 
-File: `app/Http/Controllers/CustomExerciseController.php`.
-
-Methods (page rendering only):
-
-- `index()` — render `custom-exercises.index`.
-- `create()` — render `custom-exercises.create`.
-- `show(Request $request, Exercise $exercise)` — return `404` when it is not the user's custom exercise, then render `custom-exercises.show`.
-- `edit(Request $request, Exercise $exercise)` — return `404` when it is not the user's custom exercise, then render `custom-exercises.edit`.
-
-Use the same ownership check as the API controller in `show` and `edit`.
+The web page controller no longer exists. Only `CustomExerciseApiController` remains.
 
 ## Validation Rules
 
@@ -391,9 +376,12 @@ Rules:
 | --- | --- |
 | `name` | required, string, max 255, unique among the owner's exercises: `Rule::unique('exercises', 'name')->where('user_id', $this->user()->id)` |
 | `description` | nullable, string |
-| `exercise_type` | required, `Rule::enum(ExerciseType::class)` |
-| `categories` | required, array, min 1, no duplicate values, each `Rule::enum(ExerciseCategory::class)` |
+| `exercise_type` | required, `Rule::enum(ExerciseType::class)` (`bodyweight`, `weighted`, `assisted`) |
+| `category` | required, `Rule::enum(ExerciseCategory::class)` (`cardio`, `stretching`, `strength`) |
 | `track_options` | required, array, min 1, no duplicate values, each `Rule::enum(ExerciseTrackOption::class)` |
+| `primary_muscle` | required, `Rule::enum(Muscle::class)` |
+| `secondary_muscles` | nullable, array, no duplicate values, each `Rule::enum(Muscle::class)` |
+| `equipment` | nullable, array, no duplicate values, each `integer` + `Rule::exists('equipment', 'id')` |
 
 `authorize()` returns `true`. Ownership is enforced by the controller.
 
@@ -409,11 +397,17 @@ Extend `StoreExerciseRequest`. Ignore the current exercise ID in the unique `nam
 
 File: `app/Http/Resources/ExerciseResource.php`.
 
-Add two fields to the array:
+The resource serializes:
 
 ```php
 'uuid' => $this->uuid,
 'is_custom' => $this->isCustom(),
+'exercise_type' => $this->exercise_type->value,
+'category' => $this->category->value,
+'track_options' => $this->track_options,
+'primary_muscle' => $this->primary_muscle?->value,
+'secondary_muscles' => $this->secondary_muscles ?? [],
+'equipment' => EquipmentResource::collection($this->whenLoaded('equipment')),
 ```
 
 Do not expose `user_id`.
@@ -452,82 +446,9 @@ Rule::unique('exercises', 'name')->whereNull('user_id')->ignore($this->exercise?
 
 This stops a user's custom exercise from blocking a system exercise with the same name.
 
-#### New `custom-exercise-index` (new)
+#### Removed custom-exercise components
 
-File: `resources/views/components/custom-exercises/⚡custom-exercise-index.blade.php`.
-
-Lists the authenticated user's custom exercises only. Add search, pagination, and a delete action. Use `Exercise::ownedBy(auth()->user())`.
-
-The `delete()` method authorizes ownership:
-
-```php
-public function delete(int $id): void
-{
-    $exercise = Exercise::query()
-        ->ownedBy(auth()->user())
-        ->findOrFail($id);
-
-    $this->authorize('delete', $exercise);
-
-    $exercise->delete();
-
-    $this->dispatch('custom-exercise-deleted');
-}
-```
-
-#### New `custom-exercise-form` (new)
-
-File: `resources/views/components/custom-exercises/⚡custom-exercise-form.blade.php`.
-
-Shares the same fields and rules as the system exercise form. Differences:
-
-- `save()` sets `user_id` to `auth()->id()` on create.
-- `save()` authorizes `update` with the model for edit mode.
-- On create, no permission is required.
-- The `name` rule scopes uniqueness to the owner: `Rule::unique('exercises', 'name')->where('user_id', auth()->id())->ignore($this->exercise?->id)`. This lets different users use the same exercise name.
-
-```php
-public function save(): void
-{
-    if ($this->exercise instanceof Exercise) {
-        $this->authorize('update', $this->exercise);
-    }
-
-    $validated = $this->validate();
-
-    $attributes = [/* same as system form */];
-
-    if ($this->exercise instanceof Exercise) {
-        $this->exercise->update($attributes);
-    } else {
-        $this->exercise = Exercise::query()->create([
-            ...$attributes,
-            'user_id' => auth()->id(),
-        ]);
-    }
-
-    $this->redirectRoute('custom-exercises.index', navigate: true);
-}
-```
-
-### Blade wrapper pages (new)
-
-- `resources/views/custom-exercises/index.blade.php` — renders `<livewire:custom-exercises.custom-exercise-index />`.
-- `resources/views/custom-exercises/create.blade.php` — renders `<livewire:custom-exercises.custom-exercise-form />`.
-- `resources/views/custom-exercises/edit.blade.php` — renders `<livewire:custom-exercises.custom-exercise-form :exercise="$exercise" />`.
-- `resources/views/custom-exercises/show.blade.php` — shows the exercise details.
-
-### Navigation (modify)
-
-File: `resources/views/components/dashboard/layout.blade.php`.
-
-Add one navigation item for every authenticated user:
-
-```php
-$navigation[] = ['label' => 'My Exercises', 'route' => 'custom-exercises.index', 'active' => request()->routeIs('custom-exercises.*')];
-```
-
-Place it after the "Exercises" item. This item has no permission check.
+The `custom-exercise-index` and `custom-exercise-form` Livewire components, the four `resources/views/custom-exercises/` Blade pages, and the "My Exercises" dashboard navigation item were removed. Custom exercise management is API-only.
 
 ## Security
 
@@ -570,10 +491,13 @@ Create `tests/Feature/Policies/ExercisePolicyTest.php`:
 - A non-owner cannot view, update, or delete another user's custom exercise.
 - Staff can update and delete system exercises with the matching permission.
 
-Create `tests/Feature/Livewire/CustomExerciseFormTest.php` and `tests/Feature/Livewire/CustomExerciseIndexTest.php`:
+The following Livewire tests were created for the original web UI and were later deleted along with it; they are listed for historical reference only:
 
-- A user can create, edit, and delete their own custom exercise.
-- A user cannot edit or delete another user's custom exercise.
+- `tests/Feature/Livewire/CustomExerciseFormTest.php` — create/edit/delete, validation, and another user's records.
+- `tests/Feature/Livewire/CustomExerciseIndexTest.php` — list, search, and owner isolation.
+- `tests/Feature/CustomExerciseManagementTest.php` — authenticated/guest page access and cross-owner/system `404` responses.
+
+Custom exercise writes are now covered by `tests/Feature/CustomExerciseApiTest.php` only.
 
 Extend `tests/Feature/ExerciseManagementTest.php`:
 
@@ -635,7 +559,7 @@ Extend `tests/Feature/ExerciseManagementTest.php`:
 
 ## Delivered Acceptance Criteria
 
-- Any authenticated user can create, list, view, update, and delete their own custom exercises through both the web UI and bearer-token API.
+- Any authenticated user can create, list, view, update, and delete their own custom exercises through the bearer-token API. (The web UI was removed after delivery.)
 - Custom exercise collections and member actions exclude system exercises and every other user's records. Cross-owner and system-resource requests to custom endpoints return `404`.
 - The existing staff `/exercises` pages and public `/api/exercises` endpoints expose system exercises only. Staff forms and delete actions also reject custom records when invoked directly.
 - The public exercise API remains read-only and resolves system exercises by UUID. It returns `404` for custom exercise UUIDs.
@@ -658,8 +582,9 @@ Extend `tests/Feature/ExerciseManagementTest.php`:
 - Updated `Exercise` with ownership classification, relations, query scopes, UUID generation/binding, and mass-assignment rules; added `User::exercises()` and `ExerciseFactory::custom()`.
 - Added `ExercisePolicy`, owner-scoped custom API/web controllers, `StoreExerciseRequest`, and `UpdateExerciseRequest`.
 - Added authenticated custom API CRUD routes and authenticated custom web page routes. Updated public and staff exercise behavior to system-only.
-- Added the custom exercise Livewire index and shared create/edit form, four Blade pages, and the "My Exercises" dashboard navigation item.
-- Added and updated API, model, policy, Livewire, web-management, and routine-resource integration tests.
+- Added the custom exercise API validation and resources. The originally delivered custom exercise Livewire components, Blade pages, and "My Exercises" navigation item were later removed; custom exercises are now API-only.
+- Added and updated API, model, policy, and routine-resource integration tests. The web-UI-specific custom exercise tests and controller were removed with the web UI.
+- Reworked the exercise vocabulary to `bodyweight`/`weighted`/`assisted`, a single `category` (`cardio`/`stretching`/`strength`), required `primary_muscle`, optional `secondary_muscles`, and a many-to-many `equipment` catalog. Custom exercise create/update requests and `ExerciseResource` expose these fields.
 - Updated `docs/API.md`, `docs/AUTHORIZATION.md`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`, `docs/features/README.md`, and this feature record.
 
 ## Testing
@@ -673,7 +598,7 @@ Verification executed:
 - `vendor/bin/pint --dirty --format agent`: completed successfully; Pint normalized method-chaining indentation in `routes/api.php`.
 - `vendor/bin/phpstan analyse --memory-limit=1G`: **passed with no errors**. The default 128 MB worker limit was insufficient in this environment; the explicit memory limit resolved it. PHP also emitted a non-fatal warning that the optional PHPStan turbo extension could not be loaded.
 - `npm run build`: **completed successfully**. Vite reported only the existing optional `fontaine` fallback-optimization notice.
-- `php artisan route:list --path=custom-exercises --except-vendor`: confirmed all **five API and four web routes**.
+- `php artisan route:list --path=custom-exercises --except-vendor`: confirmed the five API routes. (The four web page routes listed in the original delivery were later removed; only the API routes remain.)
 
 Coverage added:
 
@@ -681,8 +606,8 @@ Coverage added:
 - `ExerciseApiTest`: public system-only list/detail, UUID resources, and custom-detail `404` behavior.
 - `Models/ExerciseTest`: classification, relations, scopes, UUID generation/uniqueness, retained integer primary keys, and user-delete cascade.
 - `Policies/ExercisePolicyTest`: owner/non-owner rules, staff system permissions, staff isolation from custom content, and the superuser policy bypass.
-- `Livewire/CustomExerciseFormTest` and `CustomExerciseIndexTest`: create/edit/delete, validation, search, owner isolation, and system-resource rejection.
-- `CustomExerciseManagementTest`: authenticated/guest page access, cross-owner/system `404` responses, and escaped user content.
+- `Livewire/CustomExerciseFormTest` and `CustomExerciseIndexTest` were part of the original web UI and were deleted with it.
+- `CustomExerciseManagementTest` covered the original web pages and was deleted with them.
 - Existing staff exercise tests verify custom records are hidden and cannot be edited/deleted through staff components or pages. `RoutineApiTest` verifies public reads for guests, role-less users, and staff, ordered/paginated resources, and `405` responses that leave system routines unchanged on create/update/delete attempts.
 
 Not verified:

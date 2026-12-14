@@ -6,9 +6,9 @@ Create one Markdown document for each substantial feature. Do not create a featu
 
 - [Web authentication pages](web-authentication-pages.md) — responsive login and registration with session-based authentication and a home-page logout.
 - [Role-based home screen routing and access control](role-based-home-routing.md) — guest welcome screen, personalized user home, and a permission-gated dashboard using the `dashboard` permission and `superuser` role bypass.
-- [Exercise management](exercise-management.md) — reusable exercise catalog with a Livewire 4 dashboard CRUD and read-only Sanctum API.
+- [Exercise management](exercise-management.md) — reusable exercise catalog with typed vocabulary (bodyweight/weighted/assisted type, a single cardio/stretching/strength category, primary and secondary muscles, a many-to-many equipment catalog), a Livewire 4 dashboard CRUD, and read-only Sanctum API.
 - [Routine management](routine-management.md) — ordered system routines with public paginated read APIs, staff Livewire CRUD, and exercise likes (Completed).
-- [Custom exercise management](custom-exercise-management.md) — user-owned custom exercises with `custom-exercises` routes, separate from system exercises (Completed).
+- [Custom exercise management](custom-exercise-management.md) — user-owned custom exercises managed through the authenticated `/api/custom-exercises` endpoints, separate from system exercises; the web UI was removed (Completed).
 - [Custom routine management](custom-routine-management.md) — user-owned custom routines with `custom-routines` routes, separate from system routines (Completed).
 
 ## Lifecycle

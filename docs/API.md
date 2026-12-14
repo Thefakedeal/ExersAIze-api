@@ -281,13 +281,21 @@ Every exercise is identified externally by its `uuid`. Numeric exercise IDs and 
   "is_custom": false,
   "name": "Bench Press",
   "description": "Barbell horizontal press on a flat bench.",
-  "exercise_type": "strength",
-  "categories": ["chest", "triceps"],
+  "exercise_type": "weighted",
+  "category": "strength",
   "track_options": ["reps"],
+  "primary_muscle": "chest",
+  "secondary_muscles": ["triceps", "shoulders"],
+  "equipment": [
+    { "id": 2, "name": "Barbell" },
+    { "id": 8, "name": "Bench" }
+  ],
   "created_at": "2026-11-29T10:00:00.000000Z",
   "updated_at": "2026-11-29T10:00:00.000000Z"
 }
 ```
+
+`exercise_type` is one of `bodyweight`, `weighted`, or `assisted`. `category` is a single value: `cardio`, `stretching`, or `strength`. `primary_muscle` is required and `secondary_muscles` may be empty. `equipment` lists the equipment items attached to the exercise (each with `id` and `name`); it is an empty array when the loaded exercise has no equipment. The `equipment` key is omitted when the relation is not eager loaded (for example, exercises nested inside routine resources).
 
 List responses wrap resources in `data`. Single-resource responses wrap one resource in `data`.
 
@@ -316,9 +324,15 @@ Accept: application/json
       "is_custom": false,
       "name": "Bench Press",
       "description": "Barbell horizontal press on a flat bench.",
-      "exercise_type": "strength",
-      "categories": ["chest", "triceps"],
+      "exercise_type": "weighted",
+      "category": "strength",
       "track_options": ["reps"],
+      "primary_muscle": "chest",
+      "secondary_muscles": ["triceps", "shoulders"],
+      "equipment": [
+        { "id": 2, "name": "Barbell" },
+        { "id": 8, "name": "Bench" }
+      ],
       "created_at": "2026-11-29T10:00:00.000000Z",
       "updated_at": "2026-11-29T10:00:00.000000Z"
     }
@@ -361,9 +375,12 @@ Creates an exercise owned by the authenticated user and returns `201 Created` wi
 | --- | --- | --- | --- |
 | `name` | string | Yes | Maximum 255 characters; unique among the authenticated user's custom exercises |
 | `description` | string | No | Nullable string |
-| `exercise_type` | string | Yes | `strength` or `bodyweight` |
-| `categories` | array | Yes | At least one supported, non-duplicate exercise category |
+| `exercise_type` | string | Yes | `bodyweight`, `weighted`, or `assisted` |
+| `category` | string | Yes | One of `cardio`, `stretching`, or `strength` |
 | `track_options` | array | Yes | At least one of `reps`, `time`, or `distance`; duplicates are rejected |
+| `primary_muscle` | string | Yes | A supported muscle value (for example `chest`, `back`, `quads`) |
+| `secondary_muscles` | array | No | Supported muscle values; may be empty; duplicates are rejected |
+| `equipment` | array | No | Equipment IDs from the seeded catalog; duplicates are rejected |
 
 Different users may use the same custom exercise name. Reusing a name already owned by the requester returns `422 Unprocessable Entity`.
 
@@ -378,9 +395,12 @@ Authorization: Bearer 1|plain-text-token
 {
   "name": "My Bench Press",
   "description": "My preferred bench variation.",
-  "exercise_type": "strength",
-  "categories": ["chest", "triceps"],
-  "track_options": ["reps"]
+  "exercise_type": "weighted",
+  "category": "strength",
+  "track_options": ["reps"],
+  "primary_muscle": "chest",
+  "secondary_muscles": ["triceps", "shoulders"],
+  "equipment": [2, 8]
 }
 ```
 
@@ -595,10 +615,6 @@ Deletes one of the authenticated user's custom routines. Its `exercise_routine` 
 | `GET` | `/exercises/create` | Render the create exercise form (`exercises.create` route) | Session + `exercises.create` permission |
 | `GET` | `/exercises/{exercise}` | Render the exercise detail (`exercises.show` route) | Session + `exercises.view` permission |
 | `GET` | `/exercises/{exercise}/edit` | Render the edit exercise form (`exercises.edit` route) | Session + `exercises.update` permission |
-| `GET` | `/custom-exercises` | Render the user's custom exercise index | Session |
-| `GET` | `/custom-exercises/create` | Render the custom exercise creation form | Session |
-| `GET` | `/custom-exercises/{uuid}` | Render one of the user's custom exercises | Session + ownership |
-| `GET` | `/custom-exercises/{uuid}/edit` | Render one of the user's custom exercise edit forms | Session + ownership |
 | `GET` | `/custom-routines` | Render the user's custom routine index | Session |
 | `GET` | `/custom-routines/create` | Render the custom routine creation form | Session |
 | `GET` | `/custom-routines/{uuid}` | Render one of the user's custom routines | Session + ownership |
