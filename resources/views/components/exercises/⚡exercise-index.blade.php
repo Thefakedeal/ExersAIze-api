@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\ExerciseCategory;
 use App\Enums\ExerciseTrackOption;
 use App\Enums\ExerciseType;
 use App\Models\Exercise;
@@ -113,7 +112,7 @@ new class extends Component
                     <tr>
                         <th class="px-5 py-3 font-medium">Name</th>
                         <th class="px-5 py-3 font-medium">Type</th>
-                        <th class="px-5 py-3 font-medium">Categories</th>
+                        <th class="px-5 py-3 font-medium">Category</th>
                         <th class="px-5 py-3 font-medium">Track options</th>
                         <th class="px-5 py-3 text-right font-medium">Actions</th>
                     </tr>
@@ -128,13 +127,9 @@ new class extends Component
                                 </span>
                             </td>
                             <td class="px-5 py-3.5">
-                                <div class="flex max-w-xs flex-wrap gap-1.5">
-                                    @foreach ($exercise->categories as $category)
-                                        <span class="inline-flex items-center rounded-full bg-pine/10 px-2 py-0.5 text-xs font-medium text-pine dark:bg-white/10 dark:text-[#9bc5b0]">
-                                            {{ ExerciseCategory::tryFrom($category)?->label() ?? $category }}
-                                        </span>
-                                    @endforeach
-                                </div>
+                                <span class="inline-flex items-center rounded-full border border-line bg-[#f8f9f6] px-2 py-0.5 text-xs font-medium dark:border-[#2a312b] dark:bg-[#1f251f]">
+                                    {{ $exercise->category->label() }}
+                                </span>
                             </td>
                             <td class="px-5 py-3.5">
                                 <div class="flex max-w-xs flex-wrap gap-1.5">

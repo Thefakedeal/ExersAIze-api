@@ -6,8 +6,9 @@ use Illuminate\Support\Str;
 
 enum ExerciseType: string
 {
-    case Strength = 'strength';
     case Bodyweight = 'bodyweight';
+    case Weighted = 'weighted';
+    case Assisted = 'assisted';
 
     /**
      * Get a human-readable label for the exercise type.

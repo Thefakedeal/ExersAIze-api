@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ExerciseCategory;
 use App\Enums\ExerciseTrackOption;
 use App\Enums\ExerciseType;
+use App\Enums\Muscle;
 use Database\Factories\ExerciseFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,12 +23,14 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string|null $description
  * @property ExerciseType $exercise_type
- * @property list<ExerciseCategory> $categories
+ * @property ExerciseCategory $category
  * @property list<ExerciseTrackOption> $track_options
+ * @property Muscle|null $primary_muscle
+ * @property list<Muscle>|null $secondary_muscles
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'description', 'exercise_type', 'categories', 'track_options', 'user_id'])]
+#[Fillable(['name', 'description', 'exercise_type', 'category', 'track_options', 'primary_muscle', 'secondary_muscles', 'user_id'])]
 class Exercise extends Model
 {
     /** @use HasFactory<ExerciseFactory> */
@@ -108,8 +111,10 @@ class Exercise extends Model
     {
         return [
             'exercise_type' => ExerciseType::class,
-            'categories' => 'array',
+            'category' => ExerciseCategory::class,
             'track_options' => 'array',
+            'primary_muscle' => Muscle::class,
+            'secondary_muscles' => 'array',
         ];
     }
 
@@ -131,5 +136,25 @@ class Exercise extends Model
     public function routines(): BelongsToMany
     {
         return $this->belongsToMany(Routine::class);
+    }
+
+    /**
+     * Get the equipment required for the exercise.
+     *
+     * @return BelongsToMany<Equipment, $this>
+     */
+    public function equipment(): BelongsToMany
+    {
+        return $this->belongsToMany(Equipment::class);
+    }
+
+    /**
+     * Sync the exercise's equipment.
+     *
+     * @param  list<int|string>  $equipmentIds
+     */
+    public function syncEquipment(array $equipmentIds): void
+    {
+        $this->equipment()->sync($equipmentIds);
     }
 }

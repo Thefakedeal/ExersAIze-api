@@ -29,7 +29,7 @@ test('the index filters by search term', function () {
 
 test('the index filters by exercise type', function () {
     $admin = adminUser();
-    Exercise::factory()->create(['name' => 'Bench Press', 'exercise_type' => ExerciseType::Strength->value]);
+    Exercise::factory()->create(['name' => 'Bench Press', 'exercise_type' => ExerciseType::Weighted->value]);
     Exercise::factory()->create(['name' => 'Pull-Up', 'exercise_type' => ExerciseType::Bodyweight->value]);
 
     Livewire::actingAs($admin)

@@ -3,6 +3,8 @@
 use App\Enums\ExerciseCategory;
 use App\Enums\ExerciseTrackOption;
 use App\Enums\ExerciseType;
+use App\Enums\Muscle;
+use App\Models\Equipment;
 use App\Models\Exercise;
 use App\Models\User;
 
@@ -31,16 +33,21 @@ test('a user can create a custom exercise and a supplied user id is ignored', fu
         ->assertJsonPath('data.uuid', $exercise->uuid)
         ->assertJsonPath('data.name', 'My Bench Press')
         ->assertJsonPath('data.is_custom', true)
+        ->assertJsonPath('data.primary_muscle', Muscle::Chest->value)
+        ->assertJsonPath('data.secondary_muscles', [Muscle::Triceps->value])
         ->assertJsonMissingPath('data.id')
         ->assertJsonMissingPath('data.user_id');
 
     expect($exercise->user_id)->toBe($user->id)
-        ->and($exercise->uuid)->toBeUuid();
+        ->and($exercise->uuid)->toBeUuid()
+        ->and($exercise->primary_muscle)->toBe(Muscle::Chest)
+        ->and($exercise->secondary_muscles)->toBe([Muscle::Triceps->value]);
 
     $this->assertDatabaseHas('exercises', [
         'id' => $exercise->id,
         'name' => 'My Bench Press',
         'user_id' => $user->id,
+        'primary_muscle' => Muscle::Chest->value,
     ]);
 });
 
@@ -50,7 +57,7 @@ test('custom exercise creation returns 422 for missing required fields', functio
     $this->withToken($user->createToken('test')->plainTextToken)
         ->postJson('/api/custom-exercises', [])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['name', 'exercise_type', 'categories', 'track_options'])
+        ->assertJsonValidationErrors(['name', 'exercise_type', 'category', 'track_options', 'primary_muscle'])
         ->assertJsonPath('errors.name.0', 'The name field is required.');
 
     $this->assertDatabaseCount('exercises', 0);
@@ -62,11 +69,13 @@ test('custom exercise creation returns 422 for invalid vocabulary values', funct
     $this->withToken($user->createToken('test')->plainTextToken)
         ->postJson('/api/custom-exercises', validCustomExerciseAttributes([
             'exercise_type' => 'invalid',
-            'categories' => ['invalid'],
+            'category' => 'invalid',
             'track_options' => ['invalid'],
+            'primary_muscle' => 'invalid',
+            'secondary_muscles' => ['invalid'],
         ]))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['exercise_type', 'categories.0', 'track_options.0']);
+        ->assertJsonValidationErrors(['exercise_type', 'category', 'track_options.0', 'primary_muscle', 'secondary_muscles.0']);
 
     $this->assertDatabaseCount('exercises', 0);
 });
@@ -76,12 +85,12 @@ test('custom exercise creation returns 422 for duplicate array values', function
 
     $this->withToken($user->createToken('test')->plainTextToken)
         ->postJson('/api/custom-exercises', validCustomExerciseAttributes([
-            'categories' => [ExerciseCategory::Chest->value, ExerciseCategory::Chest->value],
             'track_options' => [ExerciseTrackOption::Reps->value, ExerciseTrackOption::Reps->value],
+            'secondary_muscles' => [Muscle::Triceps->value, Muscle::Triceps->value],
         ]))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['categories', 'track_options'])
-        ->assertJsonPath('errors.categories.0', 'The categories field must not contain duplicate values.');
+        ->assertJsonValidationErrors(['track_options', 'secondary_muscles'])
+        ->assertJsonPath('errors.track_options.0', 'The track_options field must not contain duplicate values.');
 
     $this->assertDatabaseCount('exercises', 0);
 });
@@ -237,6 +246,26 @@ test('deleting another users custom exercise returns 404 and preserves it', func
     $this->assertModelExists($exercise);
 });
 
+test('a user can attach equipment to their custom exercise', function () {
+    $user = User::factory()->create();
+    $barbell = Equipment::factory()->create(['name' => 'Barbell']);
+    $bench = Equipment::factory()->create(['name' => 'Bench']);
+
+    $response = $this->withToken($user->createToken('test')->plainTextToken)
+        ->postJson('/api/custom-exercises', validCustomExerciseAttributes([
+            'name' => 'Weighted Press',
+            'equipment' => [$barbell->id, $bench->id],
+        ]));
+
+    $exercise = $user->exercises()->sole();
+
+    $response->assertCreated()
+        ->assertJsonCount(2, 'data.equipment');
+
+    expect($exercise->equipment->pluck('id')->sort()->values()->all())
+        ->toBe(collect([$barbell->id, $bench->id])->sort()->values()->all());
+});
+
 /**
  * Return valid custom exercise request attributes.
  *
@@ -248,8 +277,10 @@ function validCustomExerciseAttributes(array $overrides = []): array
     return array_merge([
         'name' => 'Custom Exercise',
         'description' => 'A user-created exercise.',
-        'exercise_type' => ExerciseType::Strength->value,
-        'categories' => [ExerciseCategory::Chest->value],
+        'exercise_type' => ExerciseType::Weighted->value,
+        'category' => ExerciseCategory::Strength->value,
         'track_options' => [ExerciseTrackOption::Reps->value],
+        'primary_muscle' => Muscle::Chest->value,
+        'secondary_muscles' => [Muscle::Triceps->value],
     ], $overrides);
 }

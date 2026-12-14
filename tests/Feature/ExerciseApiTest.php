@@ -12,7 +12,7 @@ test('unauthenticated users can list system exercises only', function () {
     $response->assertOk()
         ->assertJsonStructure([
             'data' => [
-                '*' => ['uuid', 'is_custom', 'name', 'description', 'exercise_type', 'categories', 'track_options', 'created_at', 'updated_at'],
+                '*' => ['uuid', 'is_custom', 'name', 'description', 'exercise_type', 'category', 'track_options', 'primary_muscle', 'secondary_muscles', 'equipment', 'created_at', 'updated_at'],
             ],
         ])
         ->assertJsonCount(3, 'data')
@@ -33,8 +33,11 @@ test('unauthenticated users can retrieve a system exercise by uuid', function ()
         ->assertJsonPath('data.is_custom', false)
         ->assertJsonPath('data.name', $exercise->name)
         ->assertJsonPath('data.exercise_type', $exercise->exercise_type->value)
-        ->assertJsonPath('data.categories', $exercise->categories)
+        ->assertJsonPath('data.category', $exercise->category->value)
         ->assertJsonPath('data.track_options', $exercise->track_options)
+        ->assertJsonPath('data.primary_muscle', $exercise->primary_muscle?->value)
+        ->assertJsonPath('data.secondary_muscles', $exercise->secondary_muscles)
+        ->assertJsonPath('data.equipment', [])
         ->assertJsonMissingPath('data.id')
         ->assertJsonMissingPath('data.user_id');
 });

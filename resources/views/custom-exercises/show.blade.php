@@ -1,6 +1,6 @@
 @php
-    use App\Enums\ExerciseCategory;
     use App\Enums\ExerciseTrackOption;
+    use App\Enums\Muscle;
 @endphp
 
 <x-dashboard.layout title="{{ $exercise->name }}">
@@ -26,13 +26,40 @@
             </div>
 
             <div>
-                <dt class="text-xs font-semibold uppercase text-muted dark:text-[#a3a69d]">Categories</dt>
+                <dt class="text-xs font-semibold uppercase text-muted dark:text-[#a3a69d]">Category</dt>
+                <dd class="mt-1.5 text-sm">{{ $exercise->category->label() }}</dd>
+            </div>
+
+            <div>
+                <dt class="text-xs font-semibold uppercase text-muted dark:text-[#a3a69d]">Primary muscle</dt>
+                <dd class="mt-1.5 text-sm">
+                    {{ $exercise->primary_muscle?->label() ?? 'Not specified.' }}
+                </dd>
+            </div>
+
+            <div>
+                <dt class="text-xs font-semibold uppercase text-muted dark:text-[#a3a69d]">Secondary muscles</dt>
                 <dd class="mt-1.5 flex flex-wrap gap-1.5">
-                    @foreach ($exercise->categories as $category)
+                    @forelse ($exercise->secondary_muscles ?? [] as $muscle)
                         <span class="inline-flex items-center rounded-full bg-pine/10 px-2 py-0.5 text-xs font-medium text-pine dark:bg-white/10 dark:text-[#9bc5b0]">
-                            {{ ExerciseCategory::tryFrom($category)?->label() ?? $category }}
+                            {{ Muscle::tryFrom($muscle)?->label() ?? $muscle }}
                         </span>
-                    @endforeach
+                    @empty
+                        <span class="text-sm text-muted dark:text-[#a3a69d]">None</span>
+                    @endforelse
+                </dd>
+            </div>
+
+            <div>
+                <dt class="text-xs font-semibold uppercase text-muted dark:text-[#a3a69d]">Equipment</dt>
+                <dd class="mt-1.5 flex flex-wrap gap-1.5">
+                    @forelse ($exercise->equipment as $equipment)
+                        <span class="inline-flex items-center rounded-full bg-[#ecebe4] px-2 py-0.5 text-xs font-medium dark:bg-[#232a24]">
+                            {{ $equipment->name }}
+                        </span>
+                    @empty
+                        <span class="text-sm text-muted dark:text-[#a3a69d]">None</span>
+                    @endforelse
                 </dd>
             </div>
 

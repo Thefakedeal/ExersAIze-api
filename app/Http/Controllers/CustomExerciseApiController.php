@@ -23,6 +23,7 @@ class CustomExerciseApiController extends Controller
 
         $exercises = Exercise::query()
             ->ownedBy($user)
+            ->with('equipment')
             ->orderBy('name')
             ->paginate();
 
@@ -39,7 +40,9 @@ class CustomExerciseApiController extends Controller
 
         $exercise = $user->exercises()->create($this->attributes($request));
 
-        return (new ExerciseResource($exercise))
+        $exercise->syncEquipment($request->validated('equipment', []));
+
+        return (new ExerciseResource($exercise->load('equipment')))
             ->response()
             ->setStatusCode(Response::HTTP_CREATED);
     }
@@ -51,7 +54,7 @@ class CustomExerciseApiController extends Controller
     {
         $this->ensureOwned($request, $exercise);
 
-        return new ExerciseResource($exercise);
+        return new ExerciseResource($exercise->load('equipment'));
     }
 
     /**
@@ -63,7 +66,9 @@ class CustomExerciseApiController extends Controller
 
         $exercise->update($this->attributes($request));
 
-        return new ExerciseResource($exercise);
+        $exercise->syncEquipment($request->validated('equipment', []));
+
+        return new ExerciseResource($exercise->load('equipment'));
     }
 
     /**
@@ -91,8 +96,10 @@ class CustomExerciseApiController extends Controller
             'name' => $validated['name'],
             'description' => ($validated['description'] ?? '') ?: null,
             'exercise_type' => $validated['exercise_type'],
-            'categories' => array_values($validated['categories']),
+            'category' => $validated['category'],
             'track_options' => array_values($validated['track_options']),
+            'primary_muscle' => $validated['primary_muscle'],
+            'secondary_muscles' => array_values($validated['secondary_muscles'] ?? []),
         ];
     }
 

@@ -3,19 +3,25 @@
 use App\Enums\ExerciseCategory;
 use App\Enums\ExerciseTrackOption;
 use App\Enums\ExerciseType;
+use App\Enums\Muscle;
+use App\Models\Equipment;
 use App\Models\Exercise;
 use App\Models\User;
 
 test('exercise model casts attributes correctly', function () {
     $exercise = Exercise::factory()->create([
-        'exercise_type' => ExerciseType::Strength->value,
-        'categories' => [ExerciseCategory::Chest->value, ExerciseCategory::Triceps->value],
+        'exercise_type' => ExerciseType::Weighted->value,
+        'category' => ExerciseCategory::Strength->value,
         'track_options' => [ExerciseTrackOption::Reps->value],
+        'primary_muscle' => Muscle::Chest->value,
+        'secondary_muscles' => [Muscle::Triceps->value, Muscle::Shoulders->value],
     ]);
 
-    expect($exercise->exercise_type)->toBe(ExerciseType::Strength)
-        ->and($exercise->categories)->toBe([ExerciseCategory::Chest->value, ExerciseCategory::Triceps->value])
-        ->and($exercise->track_options)->toBe([ExerciseTrackOption::Reps->value]);
+    expect($exercise->exercise_type)->toBe(ExerciseType::Weighted)
+        ->and($exercise->category)->toBe(ExerciseCategory::Strength)
+        ->and($exercise->track_options)->toBe([ExerciseTrackOption::Reps->value])
+        ->and($exercise->primary_muscle)->toBe(Muscle::Chest)
+        ->and($exercise->secondary_muscles)->toBe([Muscle::Triceps->value, Muscle::Shoulders->value]);
 });
 
 test('exercise factory produces valid system exercises by default', function () {
@@ -25,16 +31,27 @@ test('exercise factory produces valid system exercises by default', function () 
         ->and($exercise->isSystem())->toBeTrue()
         ->and($exercise->isCustom())->toBeFalse()
         ->and(ExerciseType::tryFrom($exercise->exercise_type->value))->not->toBeNull()
-        ->and($exercise->categories)->toBeArray()->not->toBeEmpty()
-        ->and($exercise->track_options)->toBeArray()->not->toBeEmpty();
-
-    foreach ($exercise->categories as $category) {
-        expect(ExerciseCategory::tryFrom($category))->not->toBeNull();
-    }
+        ->and(ExerciseCategory::tryFrom($exercise->category->value))->not->toBeNull()
+        ->and($exercise->track_options)->toBeArray()->not->toBeEmpty()
+        ->and(Muscle::tryFrom($exercise->primary_muscle->value))->not->toBeNull()
+        ->and($exercise->secondary_muscles)->toBeArray();
 
     foreach ($exercise->track_options as $option) {
         expect(ExerciseTrackOption::tryFrom($option))->not->toBeNull();
     }
+
+    foreach ($exercise->secondary_muscles as $muscle) {
+        expect(Muscle::tryFrom($muscle))->not->toBeNull();
+    }
+});
+
+test('an exercise can have equipment attached', function () {
+    $exercise = Exercise::factory()->create();
+    $equipment = Equipment::factory()->count(2)->create();
+
+    $exercise->syncEquipment($equipment->pluck('id')->all());
+
+    expect($exercise->equipment()->count())->toBe(2);
 });
 
 test('custom exercises identify their owner and classification', function () {

@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\ExerciseCategory;
 use App\Models\Exercise;
 use App\Models\Routine;
 use Illuminate\Support\Facades\DB;
@@ -267,11 +266,9 @@ new class extends Component
                                         <span class="inline-flex items-center rounded-full border border-line px-1.5 py-0.5 text-[11px] text-muted dark:border-[#2a312b] dark:text-[#a3a69d]">
                                             {{ $exercise->exercise_type->label() }}
                                         </span>
-                                        @foreach ($exercise->categories as $category)
-                                            <span class="inline-flex items-center rounded-full bg-pine/10 px-1.5 py-0.5 text-[11px] text-pine dark:bg-white/10 dark:text-[#9bc5b0]">
-                                                {{ ExerciseCategory::tryFrom($category)?->label() ?? $category }}
-                                            </span>
-                                        @endforeach
+                                        <span class="inline-flex items-center rounded-full bg-pine/10 px-1.5 py-0.5 text-[11px] text-pine dark:bg-white/10 dark:text-[#9bc5b0]">
+                                            {{ $exercise->category->label() }}
+                                        </span>
                                     </span>
                                 </span>
                             </label>

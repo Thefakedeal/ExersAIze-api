@@ -16,6 +16,7 @@ class ExerciseApiController extends Controller
     {
         $exercises = Exercise::query()
             ->system()
+            ->with('equipment')
             ->orderBy('name')
             ->get();
 
@@ -29,6 +30,6 @@ class ExerciseApiController extends Controller
     {
         abort_unless($exercise->isSystem(), Response::HTTP_NOT_FOUND);
 
-        return new ExerciseResource($exercise);
+        return new ExerciseResource($exercise->load('equipment'));
     }
 }
